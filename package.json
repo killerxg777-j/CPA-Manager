@@ -1,5 +1,5 @@
 {
-  "name": "cpa-manager",
+  "name": "cpa-pool-console",
   "version": "0.1.0",
   "description": "A local control center for CLIProxyAPI account pools, quota checks, usage analytics, and credential groups.",
   "private": false,

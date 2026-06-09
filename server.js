@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
 const dataDir = path.join(__dirname, "data");
 const usageLogPath = path.join(dataDir, "usage-events.jsonl");
-const usageDbPath = path.join(dataDir, "cpa-manager.sqlite");
+const usageDbPath = path.join(dataDir, "cpa-pool-console.sqlite");
 const authGroupsPath = path.join(dataDir, "auth-groups.json");
 let usageDb = null;
 let usageDbReady = false;
@@ -966,5 +966,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(dashboardPort, bindHost, () => {
-  console.log(`CPA Manager listening at http://${bindHost}:${dashboardPort}`);
+  console.log(`CPA Pool Console listening at http://${bindHost}:${dashboardPort}`);
 });

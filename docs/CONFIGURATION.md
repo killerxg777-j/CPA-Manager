@@ -1,6 +1,6 @@
 # Configuration
 
-CPA Manager reads configuration from environment variables and an optional `.env` file in the project root.
+CPA Pool Console reads configuration from environment variables and an optional `.env` file in the project root.
 
 ## Variables
 
@@ -11,7 +11,7 @@ DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8787
 ```
 
-`CPA_CONFIG_PATH` has the highest priority. If it is empty, CPA Manager tries `CPA_ROOT/config.yaml`. If both are empty, it looks for `config.yaml` in the parent directory of this project.
+`CPA_CONFIG_PATH` has the highest priority. If it is empty, CPA Pool Console tries `CPA_ROOT/config.yaml`. If both are empty, it looks for `config.yaml` in the parent directory of this project.
 
 ## Recommended Local Setup
 

@@ -1,6 +1,6 @@
 # Contributing
 
-CPA Manager is intentionally local-first and data-accurate. Contributions should keep those two principles intact.
+CPA Pool Console is intentionally local-first and data-accurate. Contributions should keep those two principles intact.
 
 ## Development
 

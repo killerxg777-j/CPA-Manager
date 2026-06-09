@@ -1,4 +1,4 @@
-# CPA Manager
+# CPA Pool Console
 
 [简体中文](README.zh-CN.md) | English
 
@@ -6,9 +6,9 @@
 ![License](https://img.shields.io/badge/license-MIT-f1c40f)
 ![Status](https://img.shields.io/badge/status-alpha-00d4ff)
 
-![CPA Manager hero](./assets/hero.png)
+![CPA Pool Console hero](./assets/hero.png)
 
-CPA Manager is a local control center for CLIProxyAPI account pools. It gives CPA operators a clean way to watch account health, refresh Codex quota, import credential JSON files by group, inspect usage, and clean up abnormal accounts.
+CPA Pool Console is a local control center for CLIProxyAPI account pools. It gives CPA operators a clean way to watch account health, refresh Codex quota, import credential JSON files by group, inspect usage, and clean up abnormal accounts.
 
 It is built around one rule: show real data only. Quota status comes from CPA management APIs and live per-account checks. The dashboard does not invent account quota, usage, or health values.
 
@@ -59,7 +59,7 @@ Review upstream providers at a glance, then drill into account health and quota 
 
 ## Live UI Examples
 
-These screenshots are redacted examples from a local CPA Manager instance.
+These screenshots are redacted examples from a local CPA Pool Console instance.
 
 ![Redacted account table](./assets/accounts-redacted.png)
 
@@ -74,7 +74,7 @@ These screenshots are redacted examples from a local CPA Manager instance.
 - A running CLIProxyAPI instance
 - CLIProxyAPI Management API enabled
 
-CPA Manager is intended to run locally. Keep it bound to `127.0.0.1` unless you intentionally expose it.
+CPA Pool Console is intended to run locally. Keep it bound to `127.0.0.1` unless you intentionally expose it.
 
 ## Quick Start
 
@@ -141,15 +141,15 @@ DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8787
 ```
 
-If `CPA_CONFIG_PATH` is not set, CPA Manager looks for `config.yaml` under `CPA_ROOT`.
+If `CPA_CONFIG_PATH` is not set, CPA Pool Console looks for `config.yaml` under `CPA_ROOT`.
 
-If neither is set, CPA Manager expects `config.yaml` in the parent directory of this project.
+If neither is set, CPA Pool Console expects `config.yaml` in the parent directory of this project.
 
 More details: [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
 
 ## Quota Logic
 
-For Codex credentials, CPA Manager asks CPA to call:
+For Codex credentials, CPA Pool Console asks CPA to call:
 
 ```text
 https://chatgpt.com/backend-api/wham/usage
@@ -160,7 +160,7 @@ through CPA's management `api-call` endpoint. The dashboard passes the account's
 Important interpretation:
 
 - CPA/wham returns `used_percent`
-- CPA Manager displays remaining quota as `100 - used_percent`
+- CPA Pool Console displays remaining quota as `100 - used_percent`
 - `remaining 0%` is treated as abnormal empty quota
 - `401` and `402` responses are treated as abnormal accounts
 
@@ -186,7 +186,7 @@ data/
 .env
 ```
 
-Usage history is stored locally in `data/cpa-manager.sqlite` when native `node:sqlite` is available. Existing `data/usage-events.jsonl` files are migrated automatically in that mode. On Node versions without `node:sqlite`, CPA Manager keeps working with `data/usage-events.jsonl` as the local usage store.
+Usage history is stored locally in `data/cpa-pool-console.sqlite` when native `node:sqlite` is available. Existing `data/usage-events.jsonl` files are migrated automatically in that mode. On Node versions without `node:sqlite`, CPA Pool Console keeps working with `data/usage-events.jsonl` as the local usage store.
 
 ## Development
 
@@ -213,7 +213,7 @@ npm start
 
 ## Security Notes
 
-- Keep CPA Manager bound to `127.0.0.1` unless you know what you are doing.
+- Keep CPA Pool Console bound to `127.0.0.1` unless you know what you are doing.
 - Do not commit `.env`, logs, or `data/`.
 - CPA management keys are stored only in the local browser's `localStorage`.
 

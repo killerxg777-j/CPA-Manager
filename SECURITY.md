@@ -1,6 +1,6 @@
 # Security Policy
 
-CPA Manager is a local dashboard for sensitive account-pool operations. Treat it as an operator tool, not a public web service.
+CPA Pool Console is a local dashboard for sensitive account-pool operations. Treat it as an operator tool, not a public web service.
 
 ## Recommended Use
 

@@ -18,9 +18,9 @@ if (-not $port) { $port = "8787" }
 
 $listen = Get-NetTCPConnection -LocalPort ([int]$port) -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $listen) {
-  Write-Host "CPA Manager is not running on port $port."
+  Write-Host "CPA Pool Console is not running on port $port."
   exit 0
 }
 
 Stop-Process -Id $listen.OwningProcess -Force
-Write-Host "CPA Manager stopped on port $port."
+Write-Host "CPA Pool Console stopped on port $port."

@@ -24,12 +24,12 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 
 $listen = Get-NetTCPConnection -LocalPort ([int]$port) -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($listen) {
-  Write-Host "CPA Manager is already running on http://$hostName`:$port/"
+  Write-Host "CPA Pool Console is already running on http://$hostName`:$port/"
   Start-Process "http://$hostName`:$port/"
   exit 0
 }
 
 Start-Process -FilePath "node" -ArgumentList "server.js" -WorkingDirectory $root -WindowStyle Hidden
 Start-Sleep -Milliseconds 800
-Write-Host "CPA Manager started at http://$hostName`:$port/"
+Write-Host "CPA Pool Console started at http://$hostName`:$port/"
 Start-Process "http://$hostName`:$port/"

@@ -1,4 +1,4 @@
-# CPA Manager
+# CPA Pool Console
 
 简体中文 | [English](README.md)
 
@@ -6,9 +6,9 @@
 ![License](https://img.shields.io/badge/license-MIT-f1c40f)
 ![Status](https://img.shields.io/badge/status-alpha-00d4ff)
 
-![CPA Manager 展示图](./assets/hero.png)
+![CPA Pool Console 展示图](./assets/hero.png)
 
-CPA Manager 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、按分组导入账号 JSON、查看使用记录，并批量清理异常账号。
+CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、按分组导入账号 JSON、查看使用记录，并批量清理异常账号。
 
 这个项目坚持一个原则：只展示真实数据。账号状态来自 CLIProxyAPI 管理接口，额度来自实时账号核验，面板不会伪造额度、用量或健康值。
 
@@ -75,7 +75,7 @@ CPA Manager 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用�
 - 已运行的 CLIProxyAPI 实例
 - CLIProxyAPI 已启用 Management API
 
-CPA Manager 默认用于本机管理。除非你明确知道自己在做什么，否则请保持绑定到 `127.0.0.1`。
+CPA Pool Console 默认用于本机管理。除非你明确知道自己在做什么，否则请保持绑定到 `127.0.0.1`。
 
 ## 快速开始
 
@@ -144,7 +144,7 @@ DASHBOARD_PORT=8787
 
 优先级：
 
-- 如果设置了 `CPA_CONFIG_PATH`，CPA Manager 直接读取这个 `config.yaml`
+- 如果设置了 `CPA_CONFIG_PATH`，CPA Pool Console 直接读取这个 `config.yaml`
 - 如果没有设置 `CPA_CONFIG_PATH`，会尝试读取 `CPA_ROOT/config.yaml`
 - 如果两者都没有设置，会默认在本项目的父目录查找 `config.yaml`
 
@@ -152,7 +152,7 @@ DASHBOARD_PORT=8787
 
 ## 额度逻辑
 
-对于 Codex 凭据，CPA Manager 会通过 CLIProxyAPI 的 management `api-call` 端点请求：
+对于 Codex 凭据，CPA Pool Console 会通过 CLIProxyAPI 的 management `api-call` 端点请求：
 
 ```text
 https://chatgpt.com/backend-api/wham/usage
@@ -163,7 +163,7 @@ https://chatgpt.com/backend-api/wham/usage
 重要解释：
 
 - CPA/wham 返回的是 `used_percent`
-- CPA Manager 显示的是剩余额度，即 `100 - used_percent`
+- CPA Pool Console 显示的是剩余额度，即 `100 - used_percent`
 - `剩余 0%` 会被视为额度空的异常状态
 - `401` 和 `402` 会被视为异常账号
 
@@ -189,7 +189,7 @@ data/
 .env
 ```
 
-使用历史在支持 `node:sqlite` 时存储到 `data/cpa-manager.sqlite`。如果当前 Node 版本不支持 `node:sqlite`，CPA Manager 会继续使用 `data/usage-events.jsonl` 作为本地使用记录。
+使用历史在支持 `node:sqlite` 时存储到 `data/cpa-pool-console.sqlite`。如果当前 Node 版本不支持 `node:sqlite`，CPA Pool Console 会继续使用 `data/usage-events.jsonl` 作为本地使用记录。
 
 ## 开发
 

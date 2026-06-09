@@ -1,16 +1,16 @@
 # Quota And Health Logic
 
-CPA Manager does not invent quota numbers. It reads CPA account data and performs live quota checks through CPA's management API.
+CPA Pool Console does not invent quota numbers. It reads CPA account data and performs live quota checks through CPA's management API.
 
 ## Codex Quota Check
 
-For Codex accounts, CPA Manager calls CPA's management `api-call` endpoint and asks CPA to request:
+For Codex accounts, CPA Pool Console calls CPA's management `api-call` endpoint and asks CPA to request:
 
 ```text
 https://chatgpt.com/backend-api/wham/usage
 ```
 
-When CPA returns `used_percent`, CPA Manager displays remaining quota as:
+When CPA returns `used_percent`, CPA Pool Console displays remaining quota as:
 
 ```text
 remaining = 100 - used_percent
