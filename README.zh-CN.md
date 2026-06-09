@@ -6,17 +6,17 @@
 ![License](https://img.shields.io/badge/license-MIT-f1c40f)
 ![Status](https://img.shields.io/badge/status-alpha-00d4ff)
 
-## 交流群
-
-![CPA 交流群](./assets/community-group.svg)
-
-交流群号：**753488355**
+![CPA Manager 展示图](./assets/hero.png)
 
 CPA Manager 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、按分组导入账号 JSON、查看使用记录，并批量清理异常账号。
 
 这个项目坚持一个原则：只展示真实数据。账号状态来自 CLIProxyAPI 管理接口，额度来自实时账号核验，面板不会伪造额度、用量或健康值。
 
-![CPA Manager 仪表盘](./assets/dashboard.png)
+## 交流群
+
+![CPA 交流群](./assets/community-group.svg)
+
+交流群号：**753488355**
 
 ## 功能亮点
 
@@ -31,25 +31,41 @@ CPA Manager 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用�
 - 渠道视图：Codex、Claude、Gemini、OpenAI、Kimi、xAI、Antigravity
 - 管理密钥只保存在浏览器本地 `localStorage`
 
-## 截图
+## 产品展示
+
+### 仪表盘
+
+在一个本地控制台里观察账号池健康度、平台拆分、Token 趋势和模型分布。
+
+![仪表盘总览](./assets/display-dashboard.png)
 
 ### 账号管理
 
 筛选账号、刷新可见账号额度、按分组上传 JSON 凭据，并删除单个账号或批量删除异常/分组账号。
 
-![账号管理](./assets/accounts-redacted.png)
+![账号管理展示](./assets/display-accounts.png)
 
 ### 使用记录
 
 查看请求事件，按时间或消耗排序，并观察账号维度 Token 用量。
 
-![使用记录](./assets/usage-redacted.png)
+![使用记录展示](./assets/display-usage.png)
 
 ### 渠道状态
 
 先看上游平台总览，再进入单个平台查看账号健康度和额度状态。
 
-![渠道状态](./assets/channels.png)
+![渠道状态展示](./assets/display-channels.png)
+
+## 真实界面示例
+
+下面是本地实例截图，账号信息已经遮挡。
+
+![账号管理脱敏截图](./assets/accounts-redacted.png)
+
+![使用记录脱敏截图](./assets/usage-redacted.png)
+
+![渠道状态截图](./assets/channels.png)
 
 ## 运行要求
 

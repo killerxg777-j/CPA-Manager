@@ -6,17 +6,17 @@
 ![License](https://img.shields.io/badge/license-MIT-f1c40f)
 ![Status](https://img.shields.io/badge/status-alpha-00d4ff)
 
-## Community
-
-![CPA QQ group](./assets/community-group.svg)
-
-QQ group: **753488355**
+![CPA Manager hero](./assets/hero.png)
 
 CPA Manager is a local control center for CLIProxyAPI account pools. It gives CPA operators a clean way to watch account health, refresh Codex quota, import credential JSON files by group, inspect usage, and clean up abnormal accounts.
 
 It is built around one rule: show real data only. Quota status comes from CPA management APIs and live per-account checks. The dashboard does not invent account quota, usage, or health values.
 
-![CPA Manager dashboard](./assets/dashboard.png)
+## Join The Community
+
+![CPA QQ group](./assets/community-group.svg)
+
+QQ group: **753488355**
 
 ## Highlights
 
@@ -31,25 +31,41 @@ It is built around one rule: show real data only. Quota status comes from CPA ma
 - Channel view for Codex, Claude, Gemini, OpenAI, Kimi, xAI, and Antigravity
 - Browser-local management key storage
 
-## Screenshots
+## Product Tour
+
+### Dashboard
+
+Watch account pool health, provider split, usage trend, and model distribution in one local console.
+
+![Dashboard overview](./assets/display-dashboard.png)
 
 ### Account Management
 
 Filter accounts, refresh visible quotas, upload JSON credentials into named groups, and delete one account or a batch of abnormal/grouped accounts.
 
-![Account management](./assets/accounts-redacted.png)
+![Account operations grid](./assets/display-accounts.png)
 
 ### Usage Records
 
 Inspect request records, sort by recent time or consumption, and view account-level token totals.
 
-![Usage records](./assets/usage-redacted.png)
+![Usage analytics](./assets/display-usage.png)
 
 ### Channel Status
 
 Review upstream providers at a glance, then drill into account health and quota status.
 
-![Channel status](./assets/channels.png)
+![Channel status](./assets/display-channels.png)
+
+## Live UI Examples
+
+These screenshots are redacted examples from a local CPA Manager instance.
+
+![Redacted account table](./assets/accounts-redacted.png)
+
+![Redacted usage records](./assets/usage-redacted.png)
+
+![Provider cards](./assets/channels.png)
 
 ## Requirements
 
