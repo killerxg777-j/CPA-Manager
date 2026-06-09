@@ -1,0 +1,12 @@
+node_modules/
+data/
+*.log
+*.err.log
+.env
+.env.local
+.env.*.local
+.playwright-cli/
+coverage/
+dist/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,251 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CPA Manager</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <section id="loginOverlay" class="loginOverlay hidden">
+      <div class="loginPanel">
+        <div class="loginLogo">CP</div>
+        <h1>进入账号池控制台</h1>
+        <p>输入 CLIProxyAPI 管理密钥，密钥只保存在本机浏览器。</p>
+        <div class="loginForm">
+          <input id="loginKeyInput" type="password" placeholder="管理密钥">
+          <button id="loginButton" class="primaryButton" type="button">进入面板</button>
+        </div>
+        <small>Dashboard 只连接本机 127.0.0.1，不会上传密钥。</small>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brandLogo">CP</div>
+        <div>
+          <h1>CPA Manager</h1>
+          <span>CLIProxyAPI Control Center</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="navItem active" data-view="dashboard" type="button"><span class="navIcon">01</span><span>仪表盘</span></button>
+        <button class="navItem" data-view="accounts" type="button"><span class="navIcon">02</span><span>账号管理</span></button>
+        <button class="navItem" data-view="accountMatrix" type="button"><span class="navIcon">03</span><span>健康矩阵</span></button>
+        <button class="navItem" data-view="usage" type="button"><span class="navIcon">04</span><span>使用记录</span></button>
+        <button class="navItem" data-view="channels" type="button"><span class="navIcon">05</span><span>渠道状态</span></button>
+      </nav>
+
+      <div class="sideDivider"></div>
+      <div class="sideMiniStats">
+        <div><span>账号</span><b id="sideAuthTotal">--</b></div>
+        <div><span>Token</span><b id="sideTokenTotal">--</b></div>
+      </div>
+      <div class="sideStatus">
+        <span class="pulse"></span>
+        <div>
+          <b>持续活跃中...</b>
+          <span>本地监测</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="appShell">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">仪表盘</h2>
+          <p id="subtitle">输入管理密钥后查看账号池状态</p>
+        </div>
+        <div class="topRight">
+          <div class="cyberStatus">
+            <span class="scanDot"></span>
+            <div>
+              <b id="topHealth">账号状态监测</b>
+              <small id="topHealthSub">等待数据同步</small>
+            </div>
+          </div>
+          <button id="lockButton" class="exitButton" type="button" title="退出登录">退出</button>
+        </div>
+      </header>
+
+      <section id="errorBox" class="errorBanner hidden"></section>
+
+      <section id="dashboardView" class="view active">
+        <div class="commandDeck">
+          <article class="commandHero">
+            <span class="eyebrow">POOL RADAR</span>
+            <h3>账号池实时调度态势</h3>
+            <p>聚合账号、请求、Token、模型和渠道健康度，优先暴露可行动的问题。</p>
+          </article>
+          <div class="heroGrid">
+            <article class="heroCard accentCyan"><span>账号总数</span><strong id="authTotal">--</strong><small id="authTotalHint">全部凭据</small></article>
+            <article class="heroCard accentGreen"><span>启用账号</span><strong id="authEnabled">--</strong><small>可参与调度</small></article>
+            <article class="heroCard accentRed"><span>异常账号</span><strong id="authUnavailable">--</strong><small>不可用或需巡检</small></article>
+            <article class="heroCard accentViolet"><span>累计 Token</span><strong id="totalTokens">--</strong><small id="tokenBreakdown">输入 -- / 输出 --</small></article>
+          </div>
+        </div>
+
+        <div class="dashboardPrime">
+          <article class="panel healthOverview">
+            <div class="panelHeader"><div><h3>健康概览</h3><p>成功率 / 异常 / 停用</p></div></div>
+            <div class="healthPanel">
+              <div id="healthRing" class="healthRing" style="--score: 0"><div><strong id="healthScore">--</strong><span>健康分</span></div></div>
+              <div class="healthStats">
+                <div><span>请求</span><b id="requestCount">--</b></div>
+                <div><span>成功率</span><b id="successRate">--</b></div>
+                <div><span>停用</span><b id="authDisabled">--</b></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel providerOverview">
+            <div class="panelHeader"><div><h3>平台拆分</h3><p id="providerCount">-- 个平台</p></div></div>
+            <div id="providerCards" class="providerCards"></div>
+          </article>
+        </div>
+
+        <div class="chartGrid dashboardCharts">
+          <article class="panel">
+            <div class="panelHeader trendHeader">
+              <div><h3>Token 使用趋势</h3><p id="trendSubtitle">按日统计</p></div>
+              <div class="trendControls" id="trendControls">
+                <button class="active" data-range="day" type="button">日</button>
+                <button data-range="week" type="button">周</button>
+                <button data-range="month" type="button">月</button>
+              </div>
+            </div>
+            <div id="trendChart" class="trendChart"></div>
+          </article>
+          <article class="panel">
+            <div class="panelHeader"><div><h3>模型分布</h3><p>按 Token 排序</p></div></div>
+            <div class="modelPanel"><div id="modelDonut" class="modelDonut"></div><div id="modelBars" class="modelBars"></div></div>
+          </article>
+        </div>
+
+        <div class="chartGrid dashboardLists">
+          <article class="panel">
+            <div class="panelHeader"><div><h3>高消耗账号</h3><p>Token Top 3</p></div></div>
+            <div id="topAccounts" class="compactList"></div>
+          </article>
+          <article class="panel">
+            <div class="panelHeader"><div><h3>最近请求</h3><p>最新 3 条事件</p></div></div>
+            <div id="recentMini" class="compactList"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="accountsView" class="view">
+        <div class="toolbar accountToolbar">
+          <div class="toolbarGroup">
+            <input id="searchInput" type="search" placeholder="搜索账号 / 文件 / provider / 状态 / 分组">
+            <select id="providerFilter"><option value="">全部 Provider</option></select>
+            <select id="groupFilter"><option value="">全部分组</option></select>
+            <select id="stateFilter">
+              <option value="">全部状态</option>
+              <option value="enabled">启用</option>
+              <option value="disabled">停用</option>
+              <option value="unavailable">不可用</option>
+              <option value="problem">异常账号</option>
+            </select>
+            <select id="accountSort">
+              <option value="priority">异常优先</option>
+              <option value="quota">额度高到低</option>
+              <option value="health">健康度高到低</option>
+            </select>
+          </div>
+          <div class="uploadDock">
+            <div class="uploadGroupField">
+              <input id="uploadGroupName" type="text" placeholder="先填写分组名">
+              <small>上传前必须命名分组，方便按来源批量管理</small>
+            </div>
+            <label class="filePickButton" for="uploadJsonInput">选择 JSON</label>
+            <input id="uploadJsonInput" class="hiddenFile" type="file" accept=".json,application/json" multiple>
+            <button id="uploadJsonButton" class="panelRefresh" type="button">上传 JSON</button>
+            <span id="uploadFileStatus" class="uploadFileStatus">未选择文件</span>
+          </div>
+          <div class="accountToolbarBottom">
+            <div class="batchDock">
+              <button id="deleteProblemButton" class="dangerGhostButton" type="button">批量删除异常</button>
+              <button id="deleteGroupButton" class="dangerGhostButton" type="button">删除当前分组</button>
+              <button id="deleteFilteredButton" class="dangerGhostButton" type="button">删除当前筛选</button>
+            </div>
+            <div class="accountRefreshDock">
+              <div class="toolbarMeta" id="accountCount">--</div>
+              <button id="currentPageQuotaButton" class="panelRefresh quotaRefresh" data-refresh="quota" type="button">本页查额</button>
+              <button class="panelRefresh fullScanButton" data-refresh type="button">全量核验</button>
+            </div>
+          </div>
+        </div>
+        <article class="panel accountTablePanel">
+          <div class="accountTableHead">
+            <div>账号</div>
+            <div>状态</div>
+            <div>额度</div>
+            <div>用量</div>
+            <div>操作</div>
+          </div>
+          <div id="accountRows" class="accountRows"></div>
+          <div id="accountPager" class="pager"></div>
+        </article>
+      </section>
+
+      <section id="accountMatrixView" class="view">
+        <div class="matrixIntro">
+          <button class="panelRefresh" data-refresh type="button">刷新</button>
+        </div>
+        <article class="panel accountCanvas"><div id="accountCards" class="accountCards"></div><div id="accountMatrixPager" class="pager"></div></article>
+      </section>
+      <section id="usageView" class="view">
+        <div class="heroGrid small">
+          <article class="heroCard accentBlue"><span>已记录请求</span><strong id="usageRequestCount">--</strong><small>本地采集事件</small></article>
+          <article class="heroCard accentViolet"><span>总 Token</span><strong id="usageTokenTotal">--</strong><small id="usageTokenBreakdown">输入 -- / 输出 --</small></article>
+          <article class="heroCard accentGreen"><span>成功率</span><strong id="usageSuccessRate">--</strong><small>失败请求会扣分</small></article>
+        </div>
+
+        <article class="panel tablePanel">
+          <div class="panelHeader">
+            <div><h3>使用记录</h3><p>最近 200 条请求事件</p></div>
+            <button class="panelRefresh" data-refresh type="button">刷新</button>
+          </div>
+          <div class="usageTools">
+            <div class="dateFilters">
+              <input id="usageStartDate" type="date" aria-label="开始日期">
+              <span>至</span>
+              <input id="usageEndDate" type="date" aria-label="结束日期">
+              <button id="usageQueryButton" type="button">查询</button>
+            </div>
+            <div id="usageFilters" class="filterChips">
+              <button class="active" data-filter="all" type="button">全部</button>
+              <button data-filter="rate" type="button">成功/失败</button>
+              <button data-filter="total" type="button">总消耗量</button>
+            </div>
+            <select id="usageSort">
+              <option value="recent">最近请求</option>
+              <option value="tokens">消耗量</option>
+              <option value="success">账号成功率</option>
+            </select>
+          </div>
+          <div class="tableWrap usageTableWrap">
+            <table>
+              <thead id="usageTableHead"><tr><th>时间</th><th>账号</th><th>模型</th><th>输入</th><th>输出</th><th>总 Token</th><th>状态</th></tr></thead>
+              <tbody id="usageTable"></tbody>
+            </table>
+          </div>
+          <div id="usagePager" class="pager"></div>
+        </article>
+      </section>
+
+      <section id="channelsView" class="view">
+        <div class="channelToolbar">
+          <div><h3>渠道状态</h3><p id="channelSubtitle">先看上游供应商总览，点开查看每个账号健康度</p></div>
+          <div class="channelActions"><button id="channelBackButton" class="ghostButton hidden" type="button">返回总览</button><div class="miniPill" id="channelSummary">--</div></div>
+        </div>
+        <div id="channelCards" class="channelCards"></div>
+        <div id="channelDetail" class="channelDetail hidden"></div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

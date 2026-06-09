@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="280" viewBox="0 0 920 280" role="img" aria-labelledby="title desc">
+  <title id="title">CPA &#20132;&#27969;&#32676;</title>
+  <desc id="desc">CPA &#20132;&#27969;&#32676;&#65292;&#32676;&#21495; 753488355</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f8fbff"/>
+      <stop offset="58%" stop-color="#eef5ff"/>
+      <stop offset="100%" stop-color="#e5edf8"/>
+    </linearGradient>
+    <linearGradient id="avatar" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#071422"/>
+      <stop offset="50%" stop-color="#0e3553"/>
+      <stop offset="100%" stop-color="#09121e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" x2="1">
+      <stop offset="0%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#17e6a1"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-30%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#123" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="920" height="280" rx="28" fill="url(#bg)"/>
+  <rect x="1" y="1" width="918" height="278" rx="27" fill="none" stroke="#c8d2df" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <circle cx="126" cy="100" r="58" fill="url(#avatar)"/>
+    <path d="M76 95l37-21 38 21-38 21z" fill="#00d4ff" opacity=".55"/>
+    <path d="M114 116l38-21 28 16-39 22z" fill="#17e6a1" opacity=".36"/>
+    <path d="M78 125l35-20 28 16-35 20z" fill="#3b82f6" opacity=".32"/>
+    <path d="M90 82l25-14 24 14-25 14z" fill="#38bdf8" opacity=".32"/>
+  </g>
+  <text x="220" y="86" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="42" font-weight="700" fill="#060b14">CPA &#20132;&#27969;&#32676;</text>
+  <text x="220" y="132" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="30" fill="#6b7280">&#32676;&#21495; 753488355</text>
+  <text x="220" y="186" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="24" fill="#111827">CPA &#20351;&#29992;&#12289;&#39764;&#25913;&#12289;AI &#29609;&#27861;&#20132;&#27969;&#20998;&#20139;</text>
+  <rect x="674" y="66" width="172" height="64" rx="32" fill="#071422"/>
+  <circle cx="708" cy="98" r="7" fill="#17e6a1"/>
+  <text x="728" y="107" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="24" font-weight="700" fill="#eaf2ff">&#21152;&#20837;&#20132;&#27969;</text>
+  <g transform="translate(728 158)" stroke="#94a3b8" stroke-width="6" stroke-linecap="round">
+    <path d="M0 0h18v18H0zM38 0h18v18H38zM0 38h18v18H0zM38 38h18v18H38z"/>
+    <path d="M74 0v18M74 38v18M92 0h18M92 56h18M92 18h18v20H92z"/>
+  </g>
+  <rect x="220" y="212" width="250" height="10" rx="5" fill="url(#accent)" opacity=".82"/>
+</svg>

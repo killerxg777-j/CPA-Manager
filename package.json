@@ -1,0 +1,23 @@
+{
+  "name": "cpa-manager",
+  "version": "0.1.0",
+  "description": "A local control center for CLIProxyAPI account pools, quota checks, usage analytics, and credential groups.",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "keywords": [
+    "cliproxyapi",
+    "cpa",
+    "dashboard",
+    "codex",
+    "quota",
+    "account-pool"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
