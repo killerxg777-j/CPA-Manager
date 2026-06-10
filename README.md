@@ -22,13 +22,13 @@ QQ group: **753488355**
 
 - Local-first CPA account pool dashboard
 - Codex 5-hour and weekly quota checks
-- Abnormal account detection for empty quota, `401`, `402`, invalid token, failed quota checks, and unavailable accounts
-- Current-page quota refresh and full-pool quota refresh
-- JSON credential upload with required group names
-- Batch delete by abnormal accounts, current group, or current filter
+- Abnormal account detection for empty quota, fatal quota errors, retryable upstream errors, failed checks, and unavailable accounts
+- Current-page quota refresh, full-pool quota refresh, scan progress, and quota snapshot history
+- JSON credential upload with optional local group mapping
+- Batch delete by abnormal accounts, current group, or current filter, with compact action menus
 - Usage analytics with token totals, success rate, model distribution, and account-level aggregation
 - SQLite-backed local usage history with JSONL compatibility backup
-- Channel view for Codex, Claude, Gemini, OpenAI, Kimi, xAI, and Antigravity
+- Channel view for Codex, Claude, Gemini, OpenAI, Kimi, xAI, and Antigravity, including provider-to-health-matrix filtering
 - Browser-local management key storage
 
 ## Product Tour
@@ -41,7 +41,7 @@ Watch account pool health, provider split, usage trend, and model distribution i
 
 ### Account Management
 
-Filter accounts, refresh visible quotas, upload JSON credentials into named groups, and delete one account or a batch of abnormal/grouped accounts.
+Filter accounts, refresh visible quotas, upload JSON credentials, inspect quota status codes, and delete one account or a batch of abnormal/grouped accounts.
 
 ![Account operations grid](./assets/display-accounts.png)
 
@@ -78,6 +78,15 @@ CPA Pool Console is intended to run locally. Keep it bound to `127.0.0.1` unless
 
 ## Quick Start
 
+Clone and enter the project:
+
+```powershell
+git clone https://github.com/killerxg777-j/CPA-Pool-Console.git
+cd CPA-Pool-Console
+```
+
+This project has no runtime npm dependencies. You can run it directly with Node.js 18+.
+
 Create your local config:
 
 ```powershell
@@ -93,6 +102,8 @@ CPA_CONFIG_PATH=D:\CLIProxyAPI\config.yaml
 DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8787
 ```
+
+Make sure CLIProxyAPI itself is already running and its Management API is enabled. On first login, enter the `remote-management.secret-key` value from your CLIProxyAPI `config.yaml`.
 
 Start the dashboard:
 
@@ -147,6 +158,21 @@ If neither is set, CPA Pool Console expects `config.yaml` in the parent director
 
 More details: [docs/CONFIGURATION.md](docs/CONFIGURATION.md)
 
+## First Login
+
+When the page opens, paste your CLIProxyAPI Management API key into the login box.
+
+The key is the value from your CLIProxyAPI `config.yaml`:
+
+```yaml
+remote-management:
+  secret-key: your-management-key
+```
+
+CPA Pool Console stores that key only in the current browser's `localStorage`. It is not written to the repository, the `.env` file, screenshots, or runtime data.
+
+If you see `找不到 CLIProxyAPI 配置文件` / `Cannot find CLIProxyAPI config file`, set `CPA_CONFIG_PATH` in `.env` to the full path of your CLIProxyAPI `config.yaml`.
+
 ## Quota Logic
 
 For Codex credentials, CPA Pool Console asks CPA to call:
@@ -162,13 +188,14 @@ Important interpretation:
 - CPA/wham returns `used_percent`
 - CPA Pool Console displays remaining quota as `100 - used_percent`
 - `remaining 0%` is treated as abnormal empty quota
-- `401` and `402` responses are treated as abnormal accounts
+- `400`, `401`, `402`, `403`, `404`, `409`, and `422` responses are treated as fatal abnormal states
+- `408`, `429`, `500`, `501`, `502`, `503`, and `504` responses are treated as retryable upstream errors
 
 More details: [docs/QUOTA.md](docs/QUOTA.md)
 
 ## Upload Behavior
 
-Credential upload requires a group name. This prevents mixed imports from becoming impossible to manage later.
+Credential upload can be used directly from the account toolbar. Local group mappings are stored when a group name is supplied by custom integrations or older UI flows.
 
 Upload flow:
 
@@ -176,14 +203,19 @@ Upload flow:
 2. Reload CPA's auth-file list.
 3. Match uploaded files against returned accounts.
 4. If CPA accepts the request but the file list does not update, write files directly to CPA's configured `auth-dir` as a fallback.
-5. Store group mappings locally under `data/auth-groups.json`.
+5. Store optional group mappings locally under `data/auth-groups.json`.
 
 Runtime data is intentionally ignored by Git:
 
 ```text
 data/
 *.log
+*.err.log
+*.bak
+*.sqlite
+*.jsonl
 .env
+config.yaml
 ```
 
 Usage history is stored locally in `data/cpa-pool-console.sqlite` when native `node:sqlite` is available. Existing `data/usage-events.jsonl` files are migrated automatically in that mode. On Node versions without `node:sqlite`, CPA Pool Console keeps working with `data/usage-events.jsonl` as the local usage store.

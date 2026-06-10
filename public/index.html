@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CPA Pool Console</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1323'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-family='Arial' font-size='22' font-weight='700' fill='%2317d8c7'%3ECP%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
@@ -137,45 +138,55 @@
 
       <section id="accountsView" class="view">
         <div class="toolbar accountToolbar">
-          <div class="toolbarGroup">
-            <input id="searchInput" type="search" placeholder="搜索账号 / 文件 / provider / 状态 / 分组">
-            <select id="providerFilter"><option value="">全部 Provider</option></select>
-            <select id="groupFilter"><option value="">全部分组</option></select>
+          <div class="toolbarGroup accountFilterBar">
+            <input id="searchInput" type="search" placeholder="&#x641C;&#x7D22;&#x8D26;&#x53F7; / &#x6587;&#x4EF6; / provider / &#x72B6;&#x6001;">
+            <select id="providerFilter"><option value="">Provider</option></select>
+            <select id="groupFilter" class="hidden"><option value=""></option></select>
             <select id="stateFilter">
-              <option value="">全部状态</option>
-              <option value="enabled">启用</option>
-              <option value="disabled">停用</option>
-              <option value="unavailable">不可用</option>
-              <option value="problem">异常账号</option>
+              <option value="">&#x72B6;&#x6001;</option>
+              <option value="enabled">&#x542F;&#x7528;</option>
+              <option value="disabled">&#x505C;&#x7528;</option>
+              <option value="unavailable">&#x4E0D;&#x53EF;&#x7528;</option>
+              <option value="problem">&#x5F02;&#x5E38;&#x8D26;&#x53F7;</option>
             </select>
             <select id="accountSort">
-              <option value="priority">异常优先</option>
-              <option value="quota">额度高到低</option>
-              <option value="health">健康度高到低</option>
+              <option value="priority">&#x5F02;&#x5E38;&#x4F18;&#x5148;</option>
+              <option value="quota">&#x989D;&#x5EA6;&#x9AD8;&#x5230;&#x4F4E;</option>
+              <option value="health">&#x5065;&#x5EB7;&#x5EA6;&#x9AD8;&#x5230;&#x4F4E;</option>
             </select>
           </div>
-          <div class="uploadDock">
-            <div class="uploadGroupField">
-              <input id="uploadGroupName" type="text" placeholder="先填写分组名">
-              <small>上传前必须命名分组，方便按来源批量管理</small>
-            </div>
-            <label class="filePickButton" for="uploadJsonInput">选择 JSON</label>
+          <div class="uploadDock compactUploadDock">
+            <button id="uploadJsonButton" class="panelRefresh uploadJsonPrimary" type="button">&#x4E0A;&#x4F20; JSON</button>
+            <input id="uploadGroupName" class="hidden" type="text" value="">
             <input id="uploadJsonInput" class="hiddenFile" type="file" accept=".json,application/json" multiple>
-            <button id="uploadJsonButton" class="panelRefresh" type="button">上传 JSON</button>
-            <span id="uploadFileStatus" class="uploadFileStatus">未选择文件</span>
+            <span id="uploadFileStatus" class="uploadFileStatus">&#x9009;&#x62E9;&#x6587;&#x4EF6;&#x540E;&#x81EA;&#x52A8;&#x4E0A;&#x4F20;</span>
           </div>
-          <div class="accountToolbarBottom">
-            <div class="batchDock">
-              <button id="deleteProblemButton" class="dangerGhostButton" type="button">批量删除异常</button>
-              <button id="deleteGroupButton" class="dangerGhostButton" type="button">删除当前分组</button>
-              <button id="deleteFilteredButton" class="dangerGhostButton" type="button">删除当前筛选</button>
+          <div class="accountToolbarBottom compactActionBar">
+            <div class="leftActionCluster">
+              <div class="moreActionShell">
+                <button id="moreAccountActionsButton" class="deleteMenuButton" type="button" aria-haspopup="true" aria-expanded="false">&#x5220;&#x9664;</button>
+                <div id="moreAccountActionsMenu" class="moreActionMenu hidden" role="menu">
+                  <button id="deleteProblemButton" class="dangerGhostButton" type="button" role="menuitem">&#x5220;&#x9664;&#x5F02;&#x5E38;</button>
+                  <button id="deleteGroupButton" class="dangerGhostButton" type="button" role="menuitem">&#x5220;&#x9664;&#x5F53;&#x524D;&#x5206;&#x7EC4;</button>
+                  <button id="deleteFilteredButton" class="dangerGhostButton" type="button" role="menuitem">&#x5220;&#x9664;&#x5F53;&#x524D;&#x7B5B;&#x9009;</button>
+                </div>
+              </div>
+              <div id="statusCodeFilters" class="statusCodeFilters errorInfoFilters" aria-label="&#x62A5;&#x9519;&#x4FE1;&#x606F;"></div>
             </div>
-            <div class="accountRefreshDock">
+            <div class="accountRefreshDock compactRefreshDock">
               <div class="toolbarMeta" id="accountCount">--</div>
-              <button id="currentPageQuotaButton" class="panelRefresh quotaRefresh" data-refresh="quota" type="button">本页查额</button>
-              <button class="panelRefresh fullScanButton" data-refresh type="button">全量核验</button>
+              <button id="currentPageQuotaButton" class="panelRefresh quotaRefresh" data-refresh="quota" type="button">&#x6838;&#x9A8C;&#x672C;&#x9875;</button>
+              <button class="panelRefresh fullScanButton" data-refresh type="button">&#x5168;&#x91CF;&#x6838;&#x9A8C;</button>
             </div>
           </div>
+        </div>
+        <div id="quotaScanPanel" class="quotaScanPanel hidden">
+          <div>
+            <b id="quotaScanTitle">核验任务</b>
+            <span id="quotaScanDetail">等待开始</span>
+          </div>
+          <div class="quotaScanTrack"><i id="quotaScanBar"></i></div>
+          <div id="quotaScanStats" class="quotaScanStats"></div>
         </div>
         <article class="panel accountTablePanel">
           <div class="accountTableHead">
@@ -245,6 +256,19 @@
         <div id="channelDetail" class="channelDetail hidden"></div>
       </section>
     </main>
+
+    <section id="snapshotDrawer" class="snapshotDrawer hidden" aria-live="polite">
+      <div class="snapshotPanel">
+        <div class="snapshotHeader">
+          <div>
+            <h3 id="snapshotTitle">核验快照</h3>
+            <p id="snapshotSubtitle">最近核验记录</p>
+          </div>
+          <button id="snapshotCloseButton" class="ghostButton" type="button">关闭</button>
+        </div>
+        <div id="snapshotHistory" class="snapshotHistory"></div>
+      </div>
+    </section>
 
     <script src="/app.js" type="module"></script>
   </body>

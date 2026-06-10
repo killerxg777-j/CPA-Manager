@@ -1,4 +1,4 @@
-﻿import http from "node:http";
+import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,7 @@ function parseScalar(value) {
 }
 
 async function readConfig() {
+  let configFound = false;
   const config = {
     host: "",
     port: 8317,
@@ -58,6 +59,7 @@ async function readConfig() {
 
   try {
     const configText = await fs.readFile(configPath, "utf8");
+    configFound = true;
     const lines = configText.split(/\r?\n/);
     let section = "";
     for (const line of lines) {
@@ -83,6 +85,12 @@ async function readConfig() {
   if (process.env.CPA_PORT) config.port = Number(process.env.CPA_PORT);
   if (process.env.CPA_MANAGEMENT_KEY) config.managementKey = process.env.CPA_MANAGEMENT_KEY;
   if (process.env.CPA_AUTH_DIR) config.authDir = process.env.CPA_AUTH_DIR;
+
+  if (!configFound && !process.env.CPA_HOST && !process.env.CPA_PORT && !process.env.CPA_MANAGEMENT_KEY) {
+    const error = new Error(`找不到 CLIProxyAPI 配置文件：${configPath}`);
+    error.statusCode = 400;
+    throw error;
+  }
 
   return config;
 }
@@ -248,6 +256,22 @@ async function initUsageDb() {
       CREATE INDEX IF NOT EXISTS idx_usage_events_day ON usage_events(day);
       CREATE INDEX IF NOT EXISTS idx_usage_events_collected_at ON usage_events(collected_at);
       CREATE INDEX IF NOT EXISTS idx_usage_events_auth_index ON usage_events(auth_index);
+      CREATE TABLE IF NOT EXISTS quota_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        auth_index TEXT NOT NULL,
+        auth_name TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        group_name TEXT,
+        checked_at TEXT NOT NULL,
+        result_class TEXT NOT NULL,
+        status_code INTEGER DEFAULT 0,
+        primary_percent REAL,
+        weekly_percent REAL,
+        monthly_percent REAL,
+        payload TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_quota_snapshots_auth_index ON quota_snapshots(auth_index);
+      CREATE INDEX IF NOT EXISTS idx_quota_snapshots_checked_at ON quota_snapshots(checked_at);
     `);
     usageDbReady = true;
     await migrateUsageJsonlToSqlite();
@@ -377,29 +401,31 @@ function authChatgptAccountId(auth) {
   return "";
 }
 
-function secondsLabel(seconds) {
+function quotaResetInfo(seconds) {
   const value = Number(seconds);
-  if (!Number.isFinite(value) || value <= 0) return "";
-  const hours = Math.round(value / 3600);
-  if (hours < 24) return `${hours} 小时后重置`;
-  return `${Math.round(hours / 24)} 天后重置`;
+  if (!Number.isFinite(value) || value <= 0) return {};
+  const resetAt = new Date(Date.now() + value * 1000);
+  return {
+    resetAfterSeconds: Math.round(value),
+    resetAt: resetAt.toISOString(),
+  };
 }
 
 function quotaWindowFromWham(window, fallbackLabel) {
   if (!window) return null;
   const seconds = Number(window.limit_window_seconds ?? window.limitWindowSeconds ?? 0);
   const usedPercent = Number(window.used_percent ?? window.usedPercent);
+  const resetSeconds = window.resets_after_seconds ?? window.resetsAfterSeconds ?? window.reset_after_seconds ?? window.resetAfterSeconds;
   const remainingPercent = Number.isFinite(usedPercent) ? Math.max(0, Math.min(100, 100 - usedPercent)) : null;
-  const label = seconds === 18000 ? "5 小时限额" : seconds === 604800 ? "周限额" : fallbackLabel;
+  const label = seconds === 18000 ? "5 \u5c0f\u65f6\u9650\u989d" : seconds === 604800 ? "\u5468\u9650\u989d" : fallbackLabel;
   return {
     key: seconds === 18000 ? "5h" : seconds === 604800 ? "week" : fallbackLabel,
     label,
     percent: remainingPercent,
     usedPercent: Number.isFinite(usedPercent) ? usedPercent : null,
-    resetLabel: secondsLabel(window.resets_after_seconds ?? window.resetsAfterSeconds ?? window.reset_after_seconds ?? window.resetAfterSeconds),
+    ...quotaResetInfo(resetSeconds),
   };
 }
-
 function codexQuotaFromWham(payload) {
   const rate = payload?.rate_limit || payload?.rateLimit || {};
   const primary = quotaWindowFromWham(rate.primary_window || rate.primaryWindow, "5 小时限额");
@@ -454,8 +480,8 @@ function sleep(ms) {
 
 function retryableQuotaStatus(errorOrQuota) {
   const statusCode = Number(errorOrQuota?.statusCode || 0);
-  if ([429, 500, 502, 503, 504].includes(statusCode)) return statusCode;
-  const match = String(errorOrQuota?.error || errorOrQuota?.message || "").match(/\b(429|500|502|503|504)\b/);
+  if ([408, 429, 500, 501, 502, 503, 504].includes(statusCode)) return statusCode;
+  const match = String(errorOrQuota?.error || errorOrQuota?.message || "").match(/\b(408|429|500|501|502|503|504)\b/);
   return match ? Number(match[1]) : 0;
 }
 
@@ -467,13 +493,133 @@ async function fetchCodexQuotaWithRetry(auth, managementKey) {
       lastResult = result;
       if (!retryableQuotaStatus(result)) return result;
     } catch (error) {
-      const statusMatch = String(error.message || "").match(/\b(401|402|429|500|502|503|504)\b/);
+      const statusMatch = String(error.message || "").match(/\b(400|401|402|403|404|408|409|422|429|500|501|502|503|504)\b/);
       lastResult = { error: error.message, statusCode: error.statusCode || (statusMatch ? Number(statusMatch[1]) : 0) };
       if (!retryableQuotaStatus(lastResult)) return lastResult;
     }
     await sleep(450 + attempt * 350);
   }
   return lastResult;
+}
+
+function quotaStatusCode(quota) {
+  const direct = Number(quota?.statusCode || 0);
+  if (direct) return direct;
+  const match = String(quota?.error || quota?.message || "").match(/\b(400|401|402|403|404|408|409|422|429|500|501|502|503|504)\b/);
+  return match ? Number(match[1]) : 0;
+}
+
+function quotaPercentByKey(quota, key) {
+  const window = (quota?.windows || []).find((item) => item?.key === key);
+  const percent = Number(window?.percent);
+  return Number.isFinite(percent) ? percent : null;
+}
+
+function quotaResultClass(quota) {
+  const code = quotaStatusCode(quota);
+  if ([400, 401, 402, 403, 404, 409, 422].includes(code)) return "abnormal";
+  if ([408, 429, 500, 501, 502, 503, 504].includes(code)) return "retryable";
+  if (quota?.error) return "abnormal";
+  if ((quota?.windows || []).some((item) => Number(item?.percent) <= 0)) return "empty";
+  if ((quota?.windows || []).length) return "ok";
+  return "unknown";
+}
+
+async function appendQuotaSnapshot(auth, quota) {
+  const db = await initUsageDb();
+  if (!db || auth.authIndex === null || auth.authIndex === undefined || !quota) return;
+  const checkedAt = new Date().toISOString();
+  quota.checkedAt = checkedAt;
+  const row = {
+    auth_index: String(auth.authIndex),
+    auth_name: String(auth.name || ""),
+    provider: String(auth.type || "unknown"),
+    group_name: String(auth.group || ""),
+    checked_at: checkedAt,
+    result_class: quotaResultClass(quota),
+    status_code: quotaStatusCode(quota),
+    primary_percent: quotaPercentByKey(quota, "5h"),
+    weekly_percent: quotaPercentByKey(quota, "week"),
+    monthly_percent: quotaPercentByKey(quota, "month"),
+    payload: JSON.stringify({ ...quota, checkedAt }),
+  };
+  db.prepare(`
+    INSERT INTO quota_snapshots (
+      auth_index, auth_name, provider, group_name, checked_at, result_class, status_code,
+      primary_percent, weekly_percent, monthly_percent, payload
+    ) VALUES (
+      $auth_index, $auth_name, $provider, $group_name, $checked_at, $result_class, $status_code,
+      $primary_percent, $weekly_percent, $monthly_percent, $payload
+    )
+  `).run(row);
+}
+
+async function readLatestQuotaSnapshots() {
+  const db = await initUsageDb();
+  if (!db) return {};
+  const rows = db.prepare(`
+    SELECT q.*
+    FROM quota_snapshots q
+    INNER JOIN (
+      SELECT auth_index, MAX(checked_at) AS checked_at
+      FROM quota_snapshots
+      GROUP BY auth_index
+    ) latest ON latest.auth_index = q.auth_index AND latest.checked_at = q.checked_at
+    ORDER BY q.checked_at DESC
+  `).all();
+  const latest = {};
+  for (const row of rows) {
+    let payload = {};
+    try {
+      payload = JSON.parse(row.payload || "{}");
+    } catch {
+      payload = {};
+    }
+    latest[row.auth_index] = {
+      ...payload,
+      checkedAt: row.checked_at,
+      resultClass: row.result_class,
+      statusCode: Number(row.status_code || payload.statusCode || 0),
+      authName: row.auth_name,
+      groupName: row.group_name || "",
+    };
+  }
+  return latest;
+}
+
+async function readQuotaSnapshotHistory(authIndex, limit = 20) {
+  const db = await initUsageDb();
+  if (!db) return [];
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 20));
+  const rows = db.prepare(`
+    SELECT *
+    FROM quota_snapshots
+    WHERE auth_index = $auth_index
+    ORDER BY checked_at DESC
+    LIMIT $limit
+  `).all({ auth_index: String(authIndex), limit: safeLimit });
+  return rows.map((row) => {
+    let payload = {};
+    try {
+      payload = JSON.parse(row.payload || "{}");
+    } catch {
+      payload = {};
+    }
+    return {
+      id: row.id,
+      authIndex: row.auth_index,
+      authName: row.auth_name,
+      provider: row.provider,
+      groupName: row.group_name || "",
+      checkedAt: row.checked_at,
+      resultClass: row.result_class,
+      statusCode: Number(row.status_code || payload.statusCode || 0),
+      primaryPercent: row.primary_percent,
+      weeklyPercent: row.weekly_percent,
+      monthlyPercent: row.monthly_percent,
+      quota: payload,
+    };
+  });
 }
 
 async function readAuthGroups() {
@@ -798,11 +944,13 @@ const server = http.createServer(async (req, res) => {
       }
       const usageEvents = await readUsageEvents({ start, end });
       const summary = summarize(authFiles, usageEvents);
+      const quotaSnapshots = await readLatestQuotaSnapshots();
       await jsonResponse(res, {
         collectedAt: new Date().toISOString(),
         newUsageEvents: newUsageEventCount,
         usageRange: { start, end },
         dailyUsage: dailyUsage(usageEvents),
+        quotaSnapshots,
         summary,
         authFiles,
         recentUsage: usageEvents.slice(-1000).reverse(),
@@ -823,6 +971,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === "/api/quota-snapshots") {
+      const authIndex = url.searchParams.get("authIndex") || "";
+      const limit = url.searchParams.get("limit") || "20";
+      if (!authIndex) {
+        await jsonResponse(res, { ok: false, error: "缺少 authIndex" }, 400);
+        return;
+      }
+      const snapshots = await readQuotaSnapshotHistory(authIndex, limit);
+      await jsonResponse(res, { ok: true, authIndex, snapshots });
+      return;
+    }
+
     if (url.pathname === "/api/quotas/codex" && req.method === "POST") {
       const managementKey = req.headers["x-dashboard-management-key"] || "";
       const body = await readJsonBody(req);
@@ -834,14 +994,17 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const authPayload = await managementFetch("/v0/management/auth-files", managementKey);
-      const authFiles = normalizeAuthFiles(authPayload).filter((auth) => (
+      const groups = await readAuthGroups();
+      const authFiles = applyAuthGroups(normalizeAuthFiles(authPayload), groups).filter((auth) => (
         auth.type === "codex"
         && !auth.disabled
         && (indexes.has(String(auth.authIndex)) || names.has(String(auth.name)))
       ));
       const quotas = {};
       for (const auth of authFiles) {
-        quotas[String(auth.authIndex)] = await fetchCodexQuotaWithRetry(auth, managementKey);
+        const quota = await fetchCodexQuotaWithRetry(auth, managementKey);
+        quotas[String(auth.authIndex)] = quota;
+        await appendQuotaSnapshot(auth, quota);
         await sleep(120);
       }
       await jsonResponse(res, { ok: true, quotas, refreshed: authFiles.length });
@@ -894,10 +1057,6 @@ const server = http.createServer(async (req, res) => {
       const managementKey = req.headers["x-dashboard-management-key"] || "";
       const body = await readJsonBody(req);
       const groupName = String(body?.groupName || "").trim();
-      if (!groupName) {
-        await jsonResponse(res, { ok: false, error: "上传前必须填写分组名" }, 400);
-        return;
-      }
       const files = Array.isArray(body?.files) ? body.files : [];
       const cleanFiles = files.map((file, index) => ({
         name: path.basename(String(file?.name || `auth-${index + 1}.json`)).replace(/[^\w.\-\u4e00-\u9fa5]/g, "_"),
@@ -966,5 +1125,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(dashboardPort, bindHost, () => {
-  console.log(`CPA Pool Console listening at http://${bindHost}:${dashboardPort}`);
+  console.log(`CLIProxyAPI Dashboard Lite listening at http://${bindHost}:${dashboardPort}`);
 });

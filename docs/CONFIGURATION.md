@@ -30,3 +30,18 @@ DASHBOARD_PORT=8787
 ```
 
 Keep `DASHBOARD_HOST=127.0.0.1` unless you intentionally want other machines to reach the panel.
+
+## CLIProxyAPI Requirements
+
+Before opening CPA Pool Console, start CLIProxyAPI and enable its Management API.
+
+The dashboard login key is the `remote-management.secret-key` value from CLIProxyAPI's `config.yaml`:
+
+```yaml
+remote-management:
+  secret-key: your-management-key
+```
+
+If the dashboard reports that it cannot find the CLIProxyAPI config file, set `CPA_CONFIG_PATH` to the absolute path of that `config.yaml`.
+
+Runtime files are created under `data/` and are ignored by Git. Do not commit `.env`, `config.yaml`, runtime databases, JSONL usage logs, or exported credential files.

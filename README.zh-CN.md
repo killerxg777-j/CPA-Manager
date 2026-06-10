@@ -8,7 +8,7 @@
 
 ![CPA Pool Console 展示图](./assets/hero.png)
 
-CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、按分组导入账号 JSON、查看使用记录，并批量清理异常账号。
+CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、导入账号 JSON、查看使用记录，并批量清理异常账号。
 
 这个项目坚持一个原则：只展示真实数据。账号状态来自 CLIProxyAPI 管理接口，额度来自实时账号核验，面板不会伪造额度、用量或健康值。
 
@@ -22,13 +22,13 @@ CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。�
 
 - 本地优先的 CLIProxyAPI 账号池控制台
 - Codex 5 小时额度、周额度核验
-- 异常账号识别：额度空、`401`、`402`、token 失效、核验失败、账号不可用
-- 当前页查额和全量账号池核验
-- 上传账号 JSON 时强制填写分组名，方便后续批量管理
-- 按异常账号、当前分组、当前筛选结果批量删除
+- 异常账号识别：额度空、致命额度错误、可重试上游错误、核验失败、账号不可用
+- 当前页查额、全量账号池核验、核验进度和额度快照历史
+- 账号 JSON 上传，可选本地分组映射
+- 按异常账号、当前分组、当前筛选结果批量删除，并提供紧凑操作菜单
 - 使用记录分析：Token 总量、成功率、模型分布、账号维度聚合
 - 本地使用历史：支持 SQLite；不支持 `node:sqlite` 的 Node 版本会自动使用 JSONL
-- 渠道视图：Codex、Claude、Gemini、OpenAI、Kimi、xAI、Antigravity
+- 渠道视图：Codex、Claude、Gemini、OpenAI、Kimi、xAI、Antigravity，并支持点击供应商进入健康矩阵过滤
 - 管理密钥只保存在浏览器本地 `localStorage`
 
 ## 产品展示
@@ -41,7 +41,7 @@ CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。�
 
 ### 账号管理
 
-筛选账号、刷新可见账号额度、按分组上传 JSON 凭据，并删除单个账号或批量删除异常/分组账号。
+筛选账号、刷新可见账号额度、上传 JSON 凭据、查看额度状态码，并删除单个账号或批量删除异常/分组账号。
 
 ![账号管理展示](./assets/display-accounts.png)
 
@@ -79,6 +79,15 @@ CPA Pool Console 默认用于本机管理。除非你明确知道自己在做什
 
 ## 快速开始
 
+克隆并进入项目：
+
+```powershell
+git clone https://github.com/killerxg777-j/CPA-Pool-Console.git
+cd CPA-Pool-Console
+```
+
+本项目没有运行时 npm 依赖，安装 Node.js 18+ 后可以直接启动。
+
 创建本地配置：
 
 ```powershell
@@ -94,6 +103,8 @@ CPA_CONFIG_PATH=D:\CLIProxyAPI\config.yaml
 DASHBOARD_HOST=127.0.0.1
 DASHBOARD_PORT=8787
 ```
+
+请先确认 CLIProxyAPI 已经运行，并且已经启用 Management API。第一次打开面板时，登录框里填写 CLIProxyAPI `config.yaml` 中的 `remote-management.secret-key`。
 
 启动面板：
 
@@ -150,6 +161,21 @@ DASHBOARD_PORT=8787
 
 更多配置细节见 [docs/CONFIGURATION.md](docs/CONFIGURATION.md)。
 
+## 第一次登录
+
+打开页面后，把 CLIProxyAPI 的 Management API 密钥粘贴到登录框。
+
+这个密钥来自 CLIProxyAPI 的 `config.yaml`：
+
+```yaml
+remote-management:
+  secret-key: your-management-key
+```
+
+CPA Pool Console 只会把这个密钥保存在当前浏览器的 `localStorage`。它不会写入仓库、`.env`、截图或运行时数据。
+
+如果看到 `找不到 CLIProxyAPI 配置文件`，请在 `.env` 里把 `CPA_CONFIG_PATH` 设置成 CLIProxyAPI `config.yaml` 的完整路径。
+
 ## 额度逻辑
 
 对于 Codex 凭据，CPA Pool Console 会通过 CLIProxyAPI 的 management `api-call` 端点请求：
@@ -165,13 +191,14 @@ https://chatgpt.com/backend-api/wham/usage
 - CPA/wham 返回的是 `used_percent`
 - CPA Pool Console 显示的是剩余额度，即 `100 - used_percent`
 - `剩余 0%` 会被视为额度空的异常状态
-- `401` 和 `402` 会被视为异常账号
+- `400`、`401`、`402`、`403`、`404`、`409`、`422` 会被视为致命异常
+- `408`、`429`、`500`、`501`、`502`、`503`、`504` 会被视为可重试上游错误
 
 更多额度和健康度规则见 [docs/QUOTA.md](docs/QUOTA.md)。
 
 ## 上传账号 JSON
 
-上传凭据前必须填写分组名。这样可以避免混合导入后无法批量管理来源。
+账号管理工具栏可以直接上传凭据。自定义集成或旧版界面传入分组名时，面板会在本地保存分组映射。
 
 上传流程：
 
@@ -179,14 +206,19 @@ https://chatgpt.com/backend-api/wham/usage
 2. 重新读取 CLIProxyAPI 的账号文件列表。
 3. 尝试把上传文件和返回的账号匹配起来。
 4. 如果 CLIProxyAPI 接受上传但列表未更新，会回退到直接写入 CLIProxyAPI 配置的 `auth-dir`。
-5. 分组映射保存在本地 `data/auth-groups.json`。
+5. 可选分组映射保存在本地 `data/auth-groups.json`。
 
 这些运行时数据不会进入 Git：
 
 ```text
 data/
 *.log
+*.err.log
+*.bak
+*.sqlite
+*.jsonl
 .env
+config.yaml
 ```
 
 使用历史在支持 `node:sqlite` 时存储到 `data/cpa-pool-console.sqlite`。如果当前 Node 版本不支持 `node:sqlite`，CPA Pool Console 会继续使用 `data/usage-events.jsonl` 作为本地使用记录。

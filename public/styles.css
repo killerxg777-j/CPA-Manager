@@ -1042,11 +1042,174 @@ select:focus {
   border-top: 1px solid rgba(148, 163, 184, 0.08);
 }
 
+.statusCodeFilters {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 38px;
+  padding: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 14px;
+  background: rgba(5, 10, 20, 0.38);
+}
+
+.statusCodeFilters span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.statusCodeFilters button {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--muted);
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  transition: 150ms ease;
+}
+
+.statusCodeFilters button b {
+  min-width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.statusCodeFilters button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(23, 216, 199, 0.32);
+  color: var(--soft);
+}
+
+.statusCodeFilters button.active {
+  border-color: rgba(23, 216, 199, 0.58);
+  background: rgba(23, 216, 199, 0.15);
+  color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(23, 216, 199, 0.08);
+}
+
+.statusCodeFilters button.bad {
+  border-color: rgba(255, 95, 87, 0.22);
+  color: #ffb1ac;
+}
+
+.statusCodeFilters button.bad.active {
+  border-color: rgba(255, 95, 87, 0.62);
+  background: rgba(255, 95, 87, 0.14);
+  color: #ffd0cc;
+  box-shadow: 0 0 0 3px rgba(255, 95, 87, 0.08);
+}
+
+.statusCodeFilters button.warn {
+  border-color: rgba(248, 177, 28, 0.24);
+  color: #ffd98a;
+}
+
+.statusCodeFilters button.warn.active {
+  border-color: rgba(248, 177, 28, 0.62);
+  background: rgba(248, 177, 28, 0.13);
+  color: #ffe7ad;
+  box-shadow: 0 0 0 3px rgba(248, 177, 28, 0.08);
+}
+
+.statusCodeFilters button.unknown {
+  color: #b9c4d6;
+}
+
 .accountRefreshDock {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.quotaScanPanel {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(280px, 1.2fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: -6px 0 14px;
+  padding: 12px 16px;
+  border: 1px solid rgba(23, 216, 199, 0.18);
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, rgba(23, 216, 199, 0.1), transparent 34%),
+    rgba(5, 12, 24, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+}
+
+.quotaScanPanel.hidden {
+  display: none;
+}
+
+.quotaScanPanel b {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.quotaScanPanel span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quotaScanTrack {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.quotaScanTrack i {
+  display: block;
+  width: 2%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  box-shadow: 0 0 22px rgba(23, 216, 199, 0.44);
+  transition: width 0.24s ease;
+}
+
+.quotaScanStats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.quotaScanStats span {
+  height: 24px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--soft);
+  font-weight: 800;
+}
+
+.quotaScanStats .warn {
+  background: rgba(248, 177, 28, 0.14);
+  color: #ffe0a3;
+}
+
+.quotaScanStats .bad {
+  background: rgba(255, 95, 87, 0.14);
+  color: #ffb4ad;
 }
 
 .uploadFileStatus {
@@ -2926,7 +3089,7 @@ tbody tr:hover {
 }
 
 #usageView .tablePanel {
-  min-height: calc(100vh - 330px);
+  min-height: calc(100vh - 300px);
   display: flex;
   flex-direction: column;
 }
@@ -2938,7 +3101,11 @@ tbody tr:hover {
 
 #usageView th,
 #usageView td {
-  padding: 13px 22px;
+  padding: 12px 22px;
+}
+
+#usageView tbody tr {
+  height: 54px;
 }
 
 .usageAccount b {
@@ -3202,5 +3369,3253 @@ tbody tr:hover {
   .providerOverview .providerCards,
   .commandDeck .heroGrid {
     grid-template-columns: repeat(2, minmax(160px, 1fr));
+  }
+}
+
+.snapshotDrawer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(3, 8, 20, 0.54);
+  backdrop-filter: blur(10px);
+}
+
+.snapshotDrawer.hidden {
+  display: none;
+}
+
+.snapshotPanel {
+  width: min(520px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  border-left: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(12, 23, 40, 0.98), rgba(5, 12, 24, 0.98));
+  box-shadow: -26px 0 70px rgba(0, 0, 0, 0.42);
+}
+
+.snapshotHeader {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(12, 23, 40, 0.96);
+}
+
+.snapshotHeader h3 {
+  max-width: 330px;
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snapshotHeader p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.snapshotHistory {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.snapshotItem {
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 14px;
+  background: rgba(9, 18, 33, 0.74);
+}
+
+.snapshotItem.ok {
+  border-color: rgba(49, 233, 129, 0.22);
+}
+
+.snapshotItem.warn {
+  border-color: rgba(248, 177, 28, 0.28);
+}
+
+.snapshotItem.bad {
+  border-color: rgba(255, 95, 87, 0.3);
+}
+
+.snapshotItemTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.snapshotItemTop b,
+.snapshotItemTop span {
+  display: block;
+}
+
+.snapshotItemTop b {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.snapshotItemTop span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.snapshotItemTop strong {
+  flex: 0 0 auto;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.snapshotItem.ok .snapshotItemTop strong {
+  color: var(--green);
+}
+
+.snapshotItem.warn .snapshotItemTop strong {
+  color: var(--amber);
+}
+
+.snapshotItem.bad .snapshotItemTop strong {
+  color: var(--red);
+}
+
+.snapshotWindows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.snapshotWindows span,
+.snapshotWindows.muted {
+  min-height: 48px;
+  padding: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 10px;
+  background: rgba(3, 8, 20, 0.34);
+}
+
+.snapshotWindows b,
+.snapshotWindows i {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snapshotWindows b {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.snapshotWindows i {
+  margin-top: 4px;
+  color: var(--soft);
+  font-style: normal;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .snapshotPanel {
+    width: 100%;
+  }
+
+  .snapshotWindows {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* === CPA Pool Console Evolution Layer === */
+:root {
+  --bg: #050608;
+  --side: rgba(10, 11, 14, 0.88);
+  --top: rgba(17, 18, 22, 0.74);
+  --panel: rgba(18, 19, 24, 0.72);
+  --panel-soft: rgba(26, 28, 34, 0.68);
+  --panel-deep: rgba(8, 9, 12, 0.78);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f6f8;
+  --soft: #d6dae2;
+  --muted: #8c93a1;
+  --cyan: #7dd3fc;
+  --blue: #8b9cff;
+  --green: #6ee7b7;
+  --amber: #facc15;
+  --red: #fb7185;
+  --violet: #c084fc;
+  --shadow: 0 28px 90px rgba(0, 0, 0, 0.48);
+}
+
+body {
+  background:
+    radial-gradient(circle at 14% 26%, rgba(168, 85, 247, 0.24), transparent 30%),
+    radial-gradient(circle at 82% 8%, rgba(52, 211, 153, 0.22), transparent 28%),
+    radial-gradient(circle at 66% 78%, rgba(59, 130, 246, 0.13), transparent 36%),
+    linear-gradient(180deg, #090a0d 0%, #050608 54%, #020304 100%);
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 999px;
+  filter: blur(18px);
+  opacity: 0.72;
+  animation: ambientBreath 9s ease-in-out infinite alternate;
+}
+
+body::before {
+  width: 520px;
+  height: 520px;
+  right: -190px;
+  top: -170px;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.28), transparent 68%);
+}
+
+body::after {
+  width: 460px;
+  height: 460px;
+  left: -180px;
+  bottom: 8%;
+  background: radial-gradient(circle, rgba(147, 51, 234, 0.28), transparent 70%);
+  animation-delay: -2.2s;
+}
+
+@keyframes ambientBreath {
+  from { transform: translate3d(0, 0, 0) scale(0.96); opacity: 0.48; }
+  to { transform: translate3d(18px, -14px, 0) scale(1.04); opacity: 0.78; }
+}
+
+.sidebar,
+.topbar,
+.panel,
+.toolbar,
+.loginPanel,
+.quotaScanPanel,
+.snapshotPanel {
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.panel,
+.toolbar,
+.accountCard,
+.healthAccountCard,
+.providerCard,
+.channelCard,
+.metricCard,
+.heroCard {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.panel::before,
+.accountCard::before,
+.healthAccountCard::before,
+.providerCard::before,
+.channelCard::before,
+.metricCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 18%, rgba(255, 255, 255, 0.08), transparent 42%);
+  opacity: 0;
+  transform: translateX(-35%);
+  transition: opacity 180ms ease, transform 520ms ease;
+}
+
+.panel:hover,
+.accountCard:hover,
+.healthAccountCard:hover,
+.providerCard:hover,
+.channelCard:hover,
+.metricCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 34px 110px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.panel:hover::before,
+.accountCard:hover::before,
+.healthAccountCard:hover::before,
+.providerCard:hover::before,
+.channelCard:hover::before,
+.metricCard:hover::before {
+  opacity: 1;
+  transform: translateX(35%);
+}
+
+button,
+.primaryButton,
+.ghostButton,
+.panelRefresh,
+.rowActions button,
+.dangerGhostButton,
+.filePickButton {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+button:hover,
+.primaryButton:hover,
+.ghostButton:hover,
+.panelRefresh:hover,
+.rowActions button:hover,
+.dangerGhostButton:hover,
+.filePickButton:hover {
+  transform: translateY(-1px);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 0;
+  border-color: rgba(125, 211, 252, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.14) !important;
+}
+
+.nav button.active,
+.nav button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.statusCodeFilters {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(100%, 320px);
+  flex: 1 1 320px;
+  z-index: 12;
+}
+
+.statusFilterShell {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.statusFilterTrigger,
+.statusFilterClear,
+.statusFilterOption,
+.statusFilterTag {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--soft);
+}
+
+.statusFilterTrigger {
+  height: 42px;
+  min-width: 148px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  font-weight: 850;
+}
+
+.statusFilterTrigger::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 160ms ease;
+}
+
+.statusFilterShell.open .statusFilterTrigger::after {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.statusFilterTrigger b,
+.statusFilterOption b,
+.statusFilterClear b,
+.statusFilterTag b {
+  display: inline-grid;
+  min-width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.statusFilterMenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(10, 11, 14, 0.94);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.58);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.98);
+  transform-origin: top left;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+
+.statusFilterShell.open .statusFilterMenu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.statusFilterClear,
+.statusFilterOption {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.statusFilterOption span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.statusFilterOption strong,
+.statusFilterOption small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusFilterOption strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.statusFilterOption small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.statusFilterClear.active,
+.statusFilterOption.active,
+.statusFilterTag {
+  border-color: rgba(125, 211, 252, 0.34);
+  background: rgba(125, 211, 252, 0.12);
+  color: #dff7ff;
+}
+
+.statusFilterOption.bad.active,
+.statusFilterTag.bad {
+  border-color: rgba(251, 113, 133, 0.36);
+  background: rgba(251, 113, 133, 0.12);
+}
+
+.statusFilterOption.warn.active,
+.statusFilterTag.warn {
+  border-color: rgba(250, 204, 21, 0.34);
+  background: rgba(250, 204, 21, 0.11);
+}
+
+.statusFilterTags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.statusFilterTag {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 0 9px 0 12px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.statusFilterTag span {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.statusFilterEmpty {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.accountToolbar .toolbarGroup {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.accountTableHead,
+.accountRow {
+  grid-template-columns: minmax(260px, 1.2fr) minmax(130px, 0.62fr) minmax(190px, 0.95fr) minmax(150px, 0.7fr) minmax(220px, auto);
+}
+
+@media (max-width: 980px) {
+  .statusCodeFilters,
+  .statusFilterShell,
+  .statusFilterTrigger {
+    width: 100%;
+  }
+
+  .statusFilterMenu {
+    width: calc(100vw - 48px);
+  }
+
+  .accountTableHead {
+    display: none;
+  }
+}
+
+/* === Account Row Fit Patch === */
+.accountTablePanel {
+  overflow: visible;
+  height: auto;
+  min-height: 0;
+}
+
+.accountRows {
+  overflow: visible;
+}
+
+.accountTableHead,
+.accountRow {
+  grid-template-columns: minmax(240px, 1.35fr) minmax(108px, 0.55fr) minmax(150px, 0.78fr) minmax(136px, 0.65fr) minmax(252px, auto);
+}
+
+.rowActions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: 100%;
+}
+
+.rowActions button {
+  flex: 0 0 auto;
+  min-width: 46px;
+}
+
+@media (max-width: 1220px) {
+  .accountTableHead,
+  .accountRow {
+    grid-template-columns: minmax(220px, 1.2fr) minmax(100px, 0.5fr) minmax(142px, 0.7fr) minmax(128px, 0.62fr) minmax(156px, 0.8fr);
+  }
+
+  .rowActions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 980px) {
+  .accountRow {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .quotaMini > div {
+    grid-template-columns: 38px 56px minmax(120px, 1fr);
+  }
+}
+
+/* === Status Dropdown Layer Patch === */
+.accountToolbar,
+.toolbar.accountToolbar,
+.accountToolbar .toolbarGroup,
+.statusCodeFilters,
+.statusFilterShell {
+  overflow: visible !important;
+}
+
+.accountToolbar {
+  position: relative;
+  z-index: 90;
+}
+
+.accountToolbar:has(.statusFilterShell.open) {
+  z-index: 180;
+  margin-bottom: 128px;
+}
+
+.statusCodeFilters {
+  z-index: 220;
+}
+
+.statusFilterShell {
+  z-index: 230;
+}
+
+.statusFilterMenu {
+  z-index: 260;
+  max-height: min(420px, calc(100vh - 260px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.42) rgba(255, 255, 255, 0.06);
+}
+
+.statusFilterMenu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.statusFilterMenu::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+}
+
+.statusFilterMenu::-webkit-scrollbar-thumb {
+  background: rgba(125, 211, 252, 0.42);
+  border-radius: 999px;
+}
+
+.quotaScanPanel,
+.accountTablePanel {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 980px) {
+  .accountToolbar:has(.statusFilterShell.open) {
+    margin-bottom: 180px;
+  }
+
+  .statusFilterMenu {
+    max-height: min(360px, calc(100vh - 220px));
+  }
+}
+
+/* === Dropdown Overlay And Blue Ambient Patch === */
+body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(125, 211, 252, 0.16), transparent 32%),
+    radial-gradient(circle at 86% 8%, rgba(147, 197, 253, 0.14), transparent 30%),
+    radial-gradient(circle at 70% 78%, rgba(186, 230, 253, 0.08), transparent 38%),
+    linear-gradient(180deg, #070b12 0%, #05070c 54%, #020304 100%);
+}
+
+body::before {
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.2), transparent 68%);
+}
+
+body::after {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16), transparent 70%);
+}
+
+.accountToolbar:has(.statusFilterShell.open) {
+  z-index: 220;
+  margin-bottom: 18px;
+}
+
+.statusFilterShell.open .statusFilterMenu {
+  z-index: 999;
+}
+
+.statusFilterMenu {
+  top: calc(100% + 8px);
+  background:
+    linear-gradient(180deg, rgba(9, 16, 28, 0.98), rgba(5, 9, 17, 0.96));
+  border-color: rgba(147, 197, 253, 0.2);
+  box-shadow: 0 26px 76px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(125, 211, 252, 0.08) inset;
+}
+
+.quotaScanPanel,
+.accountTablePanel {
+  z-index: 1;
+}
+
+@media (max-width: 980px) {
+  .accountToolbar:has(.statusFilterShell.open) {
+    margin-bottom: 18px;
+  }
+}
+
+/* === Quota Reset Time Patch === */
+.quotaMini small {
+  display: block;
+  margin-top: 6px;
+  color: rgba(147, 197, 253, 0.78);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.quotaMini.error small,
+.quotaMini.warn small,
+.quotaMini.muted small {
+  margin-top: 4px;
+  color: rgba(203, 213, 225, 0.74);
+}
+
+/* === Account Density And Quota Reset Polish === */
+.accountTablePanel {
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.accountRows {
+  flex: 0 0 auto !important;
+  align-content: start !important;
+  align-items: start !important;
+  grid-auto-rows: auto !important;
+  gap: 10px !important;
+  padding-bottom: 12px !important;
+}
+
+.accountRow {
+  min-height: 96px !important;
+  align-items: center !important;
+  padding: 14px 16px !important;
+}
+
+.accountRows:has(.accountRow:nth-child(1):last-child),
+.accountRows:has(.accountRow:nth-child(2):last-child) {
+  gap: 12px !important;
+}
+
+.accountRows:has(.accountRow:nth-child(1):last-child) .accountRow,
+.accountRows:has(.accountRow:nth-child(2):last-child) .accountRow {
+  min-height: 104px !important;
+}
+
+.quotaMini {
+  min-width: 210px;
+}
+
+.quotaMini > div:not(.quotaResetRow) {
+  grid-template-columns: 34px 46px minmax(108px, 1fr);
+}
+
+.quotaResetRow {
+  display: flex !important;
+  grid-template-columns: none !important;
+  margin-top: 7px;
+}
+
+.quotaMini small.quotaResetAt {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  height: 22px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 999px;
+  background: rgba(125, 211, 252, 0.075);
+  color: rgba(191, 219, 254, 0.88);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.quotaMini.error,
+.quotaMini.warn,
+.quotaMini.muted {
+  display: inline-grid;
+  gap: 6px;
+  align-content: center;
+}
+
+.quotaErrorText {
+  display: inline-block;
+  font-weight: 850;
+}
+
+.quotaMini.error small.quotaResetAt,
+.quotaMini.warn small.quotaResetAt,
+.quotaMini.muted small.quotaResetAt {
+  color: rgba(203, 213, 225, 0.82);
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+@media (max-width: 1220px) {
+  .accountRow {
+    min-height: 112px !important;
+  }
+
+  .quotaMini {
+    min-width: 180px;
+  }
+}
+
+/* === Precise Quota Reset Badge Polish === */
+.quotaResetRow {
+  display: flex !important;
+  grid-template-columns: none !important;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.quotaMini small.quotaResetAt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.13), rgba(59, 130, 246, 0.065));
+  color: rgba(219, 234, 254, 0.92);
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.quotaMini small.quotaResetAt span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #93c5fd;
+  box-shadow: 0 0 10px rgba(147, 197, 253, 0.66);
+}
+
+.accountRows:has(.accountRow:nth-child(1):last-child) .quotaMini,
+.accountRows:has(.accountRow:nth-child(2):last-child) .quotaMini {
+  min-width: 230px;
+}
+
+.accountRows:has(.accountRow:nth-child(1):last-child) .quotaResetRow,
+.accountRows:has(.accountRow:nth-child(2):last-child) .quotaResetRow {
+  margin-top: 10px;
+}
+
+@media (max-width: 1220px) {
+  .quotaMini small.quotaResetAt {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+}
+
+/* === Account Management Refactor v2 === */
+#accountsView .accountToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 18px;
+  align-items: start;
+  padding: 16px 18px;
+  overflow: visible !important;
+}
+
+#accountsView .toolbarGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#accountsView #searchInput {
+  flex: 1 1 360px;
+  max-width: 520px;
+}
+
+#accountsView .toolbarGroup select {
+  flex: 0 0 168px;
+}
+
+#accountsView #accountSort {
+  flex-basis: 154px;
+}
+
+#accountsView .statusCodeFilters {
+  flex: 1 1 330px;
+  min-width: 260px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#accountsView .compactUploadDock {
+  justify-self: end;
+  min-width: 300px;
+  width: auto;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 14px;
+}
+
+#accountsView .uploadJsonPrimary {
+  min-width: 112px;
+  border-color: rgba(23, 216, 199, 0.4);
+  background: linear-gradient(135deg, rgba(23, 216, 199, 0.2), rgba(59, 130, 246, 0.14));
+  color: #dffcff;
+}
+
+#accountsView .uploadFileStatus {
+  max-width: 190px;
+}
+
+#accountsView .accountToolbarBottom {
+  grid-column: 1 / -1;
+  padding-top: 10px;
+}
+
+#accountsView .accountRefreshDock {
+  flex-wrap: wrap;
+}
+
+#accountsView .accountTablePanel {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible;
+}
+
+#accountsView .accountRows {
+  flex: 0 0 auto !important;
+  overflow: visible;
+  align-content: start;
+  grid-auto-rows: auto;
+  gap: 10px;
+}
+
+#accountsView .accountTableHead,
+#accountsView .accountRow {
+  grid-template-columns:
+    minmax(280px, 1.24fr)
+    minmax(122px, 0.48fr)
+    minmax(270px, 1fr)
+    minmax(190px, 0.72fr)
+    minmax(210px, 0.78fr) !important;
+  column-gap: 16px;
+}
+
+#accountsView .accountRow {
+  min-height: 102px !important;
+  padding: 14px 16px !important;
+  align-items: center;
+}
+
+#accountsView .accountRow.neutral {
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+#accountsView .accountRow.neutral .statusCell strong {
+  color: #cbd5e1;
+}
+
+#accountsView .statusCell strong {
+  line-height: 1.15;
+}
+
+#accountsView .quotaMini {
+  min-width: 250px;
+  max-width: 340px;
+}
+
+#accountsView .quotaMini > div:not(.quotaResetRow) {
+  grid-template-columns: 34px 52px minmax(150px, 1fr);
+  gap: 8px;
+}
+
+#accountsView .quotaMini i {
+  height: 7px;
+}
+
+#accountsView .usageCell {
+  min-width: 180px;
+}
+
+#accountsView .rowActions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 190px;
+}
+
+#accountsView .rowActions button {
+  width: auto;
+  min-width: 52px;
+  height: 34px;
+  padding: 0 11px;
+}
+
+#accountsView .rowActions .primaryRowAction {
+  min-width: 82px;
+  border-color: rgba(23, 216, 199, 0.34);
+  color: #c8fffb;
+  background: linear-gradient(180deg, rgba(23, 216, 199, 0.16), rgba(6, 12, 24, 0.82));
+}
+
+#accountsView .rowActions .danger.subtle {
+  color: rgba(254, 202, 202, 0.78);
+  border-color: rgba(248, 113, 113, 0.24);
+  background: rgba(127, 29, 29, 0.12);
+}
+
+#accountsView .rowActions .danger.subtle:hover {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.54);
+  background: rgba(127, 29, 29, 0.22);
+}
+
+@media (max-width: 1500px) {
+  #accountsView .accountToolbar {
+    grid-template-columns: 1fr;
+  }
+
+  #accountsView .compactUploadDock {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+@media (max-width: 1320px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(250px, 1.12fr)
+      minmax(110px, 0.45fr)
+      minmax(240px, 0.96fr)
+      minmax(160px, 0.66fr)
+      minmax(184px, 0.7fr) !important;
+    column-gap: 12px;
+  }
+
+  #accountsView .quotaMini {
+    min-width: 230px;
+  }
+
+  #accountsView .rowActions {
+    min-width: 176px;
+  }
+}
+
+@media (max-width: 980px) {
+  #accountsView .toolbarGroup,
+  #accountsView .compactUploadDock,
+  #accountsView .accountToolbarBottom,
+  #accountsView .accountRefreshDock,
+  #accountsView .batchDock {
+    width: 100%;
+  }
+
+  #accountsView #searchInput,
+  #accountsView .toolbarGroup select,
+  #accountsView #accountSort,
+  #accountsView .statusCodeFilters {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  #accountsView .accountTableHead {
+    display: none;
+  }
+
+  #accountsView .accountRow {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    align-items: stretch;
+  }
+
+  #accountsView .quotaMini,
+  #accountsView .usageCell,
+  #accountsView .rowActions {
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* === Account Management Polish v3 === */
+#accountsView .viewHeader {
+  margin-bottom: 18px;
+}
+
+#accountsView .viewHeader > div {
+  gap: 8px;
+}
+
+#accountsView .viewHeader h2 {
+  line-height: 1.1;
+}
+
+#accountsView .accountToolbar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: start;
+  gap: 12px 16px !important;
+  padding: 14px !important;
+}
+
+#accountsView .toolbarGroup {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px !important;
+  min-width: 0;
+}
+
+#accountsView #searchInput {
+  flex: 1 1 240px;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+#accountsView .toolbarGroup select,
+#accountsView #accountSort {
+  flex: 0 1 138px;
+  min-width: 118px;
+}
+
+#accountsView .statusCodeFilters {
+  flex: 0 1 176px;
+  min-width: 156px;
+}
+
+#accountsView .compactUploadDock {
+  justify-self: end;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 8px 6px 10px !important;
+  border-radius: 14px;
+  background: rgba(7, 16, 31, 0.58) !important;
+  border: 1px solid rgba(64, 224, 208, 0.15) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+#accountsView .uploadJsonPrimary {
+  min-width: 96px;
+  height: 34px;
+  padding: 0 14px;
+}
+
+#accountsView .uploadFileStatus {
+  max-width: 190px;
+  color: rgba(194, 213, 227, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#accountsView .accountToolbarBottom {
+  grid-column: 1 / -1;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px !important;
+  padding-top: 2px;
+}
+
+#accountsView .accountTableHead,
+#accountsView .accountRow {
+  grid-template-columns:
+    minmax(230px, 1.18fr)
+    minmax(94px, 0.42fr)
+    minmax(220px, 0.96fr)
+    minmax(142px, 0.62fr)
+    minmax(138px, 0.52fr) !important;
+  column-gap: 9px !important;
+}
+
+#accountsView .accountTableHead {
+  padding: 0 14px 8px !important;
+}
+
+#accountsView .accountRow {
+  min-height: 94px !important;
+  padding: 13px 14px !important;
+  align-items: center !important;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(10, 24, 42, 0.78), rgba(5, 11, 22, 0.88));
+  border-color: rgba(122, 203, 205, 0.11);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+#accountsView .accountRow:hover {
+  transform: translateY(-1px);
+  border-color: rgba(35, 211, 197, 0.28);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22);
+}
+
+#accountsView .accountRow > * {
+  min-width: 0;
+}
+
+#accountsView .accountRowMain {
+  min-width: 0;
+}
+
+#accountsView .accountIdentity {
+  min-width: 0;
+}
+
+#accountsView .accountIdentity b,
+#accountsView .accountIdentity span,
+#accountsView .accountIdentity small,
+#accountsView .usageCell span,
+#accountsView .usageCell small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#accountsView .statusCell {
+  min-width: 0;
+}
+
+#accountsView .statusCell strong {
+  line-height: 1.12;
+}
+
+#accountsView .statusCell span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#accountsView .accountRow.neutral {
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+#accountsView .accountRow.neutral .statusCell strong {
+  color: #cbd5e1;
+}
+
+#accountsView .quotaMini {
+  width: 100%;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+#accountsView .quotaMini > div:not(.quotaResetRow) {
+  grid-template-columns: 32px 48px minmax(92px, 1fr) !important;
+  gap: 7px !important;
+}
+
+#accountsView .quotaMini i {
+  height: 7px;
+}
+
+#accountsView .quotaMini small.quotaResetAt {
+  margin-top: 7px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+#accountsView .usageCell {
+  width: 100%;
+  min-width: 0 !important;
+}
+
+#accountsView .usageCell b {
+  font-size: 18px;
+}
+
+#accountsView .rowActions {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+
+#accountsView .rowActions button {
+  width: auto !important;
+  min-width: 42px !important;
+  height: 32px !important;
+  padding: 0 9px !important;
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#accountsView .rowActions .primaryRowAction {
+  min-width: 72px !important;
+  color: #d2fffb;
+  border-color: rgba(23, 216, 199, 0.36);
+  background: linear-gradient(180deg, rgba(23, 216, 199, 0.17), rgba(6, 12, 24, 0.84));
+}
+
+#accountsView .rowActions .danger.subtle {
+  color: rgba(254, 202, 202, 0.76);
+  border-color: rgba(248, 113, 113, 0.24);
+  background: rgba(127, 29, 29, 0.12);
+}
+
+#accountsView .rowActions .danger.subtle:hover {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.52);
+  background: rgba(127, 29, 29, 0.22);
+}
+
+@media (max-width: 1280px) {
+  #accountsView .accountToolbar {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .compactUploadDock {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(220px, 1.12fr)
+      minmax(90px, 0.42fr)
+      minmax(205px, 0.92fr)
+      minmax(132px, 0.58fr)
+      minmax(132px, 0.5fr) !important;
+    column-gap: 8px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  #accountsView .toolbarGroup,
+  #accountsView .compactUploadDock,
+  #accountsView .accountToolbarBottom,
+  #accountsView .accountRefreshDock,
+  #accountsView .batchDock {
+    width: 100%;
+  }
+
+  #accountsView #searchInput,
+  #accountsView .toolbarGroup select,
+  #accountsView #accountSort,
+  #accountsView .statusCodeFilters {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  #accountsView .accountTableHead {
+    display: none;
+  }
+
+  #accountsView .accountRow {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+
+  #accountsView .rowActions {
+    justify-content: flex-start;
+  }
+}
+
+/* === Account Row Action Fit v4 === */
+#accountsView .accountTableHead,
+#accountsView .accountRow {
+  grid-template-columns:
+    minmax(218px, 1.08fr)
+    minmax(88px, 0.36fr)
+    minmax(204px, 0.86fr)
+    minmax(120px, 0.48fr)
+    170px !important;
+}
+
+#accountsView .rowActions {
+  flex-wrap: nowrap !important;
+}
+
+#accountsView .rowActions button {
+  flex: 0 0 auto;
+}
+
+#accountsView .rowActions .primaryRowAction {
+  min-width: 74px !important;
+}
+
+#accountsView .usageCell b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1280px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(204px, 1fr)
+      minmax(84px, 0.34fr)
+      minmax(196px, 0.82fr)
+      minmax(112px, 0.45fr)
+      166px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  #accountsView .accountRow {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .rowActions {
+    flex-wrap: wrap !important;
+  }
+}
+
+/* === Account Toolbar Empty Space Fix v5 === */
+@media (max-width: 1280px) {
+  #accountsView .compactUploadDock {
+    justify-self: end !important;
+    width: auto !important;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 980px) {
+  #accountsView .compactUploadDock {
+    justify-self: stretch !important;
+    width: 100% !important;
+  }
+}
+
+/* === Account Toolbar Simplified Actions v6 === */
+#accountsView .accountToolbar {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 12px 14px !important;
+  padding: 14px 14px 12px !important;
+}
+
+#accountsView .accountFilterBar {
+  align-items: center;
+}
+
+#accountsView .compactUploadDock {
+  align-self: start;
+  min-height: 42px;
+  padding: 5px 7px 5px 8px !important;
+  background: rgba(5, 13, 27, 0.62) !important;
+  border-color: rgba(56, 189, 248, 0.14) !important;
+}
+
+#accountsView .uploadJsonPrimary {
+  height: 34px;
+  min-width: 98px;
+}
+
+#accountsView .uploadFileStatus {
+  max-width: 150px;
+  font-size: 12px;
+  opacity: .78;
+}
+
+#accountsView .compactActionBar {
+  grid-column: 1 / -1;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px !important;
+  padding-top: 0;
+  min-height: 40px;
+}
+
+#accountsView .moreActionShell,
+#accountsView .quotaActionShell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+#accountsView .ghostMenuButton {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  color: rgba(203, 213, 225, 0.72);
+  background: rgba(8, 17, 34, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+#accountsView .ghostMenuButton:hover,
+#accountsView .ghostMenuButton[aria-expanded="true"] {
+  color: rgba(226, 232, 240, 0.92);
+  border-color: rgba(125, 211, 252, 0.24);
+  background: rgba(15, 30, 52, 0.74);
+  transform: translateY(-1px);
+}
+
+#accountsView .moreActionMenu,
+#accountsView .quotaActionMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 40;
+  display: grid;
+  min-width: 176px;
+  padding: 8px;
+  gap: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(5, 13, 27, 0.96);
+  box-shadow: 0 18px 46px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter: blur(16px);
+}
+
+#accountsView .moreActionMenu {
+  left: 0;
+}
+
+#accountsView .quotaActionMenu {
+  right: 0;
+  min-width: 132px;
+}
+
+#accountsView .moreActionMenu.hidden,
+#accountsView .quotaActionMenu.hidden {
+  display: none;
+}
+
+#accountsView .moreActionMenu .dangerGhostButton {
+  width: 100%;
+  justify-content: flex-start;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  text-align: left;
+  color: rgba(254, 202, 202, .78);
+  background: rgba(127, 29, 29, .1);
+  border-color: rgba(248, 113, 113, .18);
+}
+
+#accountsView .moreActionMenu .dangerGhostButton:hover:not(:disabled) {
+  color: #fecaca;
+  background: rgba(127, 29, 29, .22);
+  border-color: rgba(248, 113, 113, .38);
+}
+
+#accountsView .moreActionMenu .dangerGhostButton:disabled {
+  opacity: .44;
+  cursor: not-allowed;
+}
+
+#accountsView .compactRefreshDock {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+#accountsView .compactRefreshDock .toolbarMeta {
+  color: rgba(203, 213, 225, .7);
+}
+
+#accountsView .quotaActionShell {
+  border-radius: 13px;
+  background: rgba(8, 17, 34, 0.58);
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  overflow: visible;
+}
+
+#accountsView .quotaActionShell > .quotaRefresh {
+  border-radius: 12px 0 0 12px;
+  border: 0;
+  border-right: 1px solid rgba(125, 211, 252, .14);
+  background: linear-gradient(180deg, rgba(20, 184, 166, .2), rgba(8, 17, 34, .58));
+  min-width: 92px;
+}
+
+#accountsView .quotaMenuToggle {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 12px 12px 0;
+  color: rgba(191, 219, 254, .86);
+  background: transparent;
+}
+
+#accountsView .quotaMenuToggle:hover,
+#accountsView .quotaMenuToggle[aria-expanded="true"] {
+  background: rgba(56, 189, 248, .12);
+}
+
+#accountsView .quotaActionMenu .fullScanButton {
+  width: 100%;
+  height: 34px;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+#accountsView .quotaScanPanel {
+  margin-top: 10px;
+  padding: 10px 14px !important;
+  min-height: 46px;
+  border-radius: 14px;
+}
+
+#accountsView .quotaScanPanel > div:first-child {
+  min-width: 180px;
+}
+
+#accountsView .quotaScanTrack {
+  height: 7px;
+}
+
+#accountsView .quotaScanStats {
+  gap: 6px;
+}
+
+#accountsView .quotaScanStats span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .7);
+}
+
+@media (max-width: 1280px) {
+  #accountsView .accountToolbar {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .compactUploadDock {
+    justify-self: end !important;
+    width: auto !important;
+  }
+}
+
+@media (max-width: 760px) {
+  #accountsView .compactActionBar {
+    grid-template-columns: 1fr;
+  }
+
+  #accountsView .compactRefreshDock {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  #accountsView .compactUploadDock {
+    justify-self: stretch !important;
+    width: 100% !important;
+  }
+}
+
+/* === Account Toolbar Requested Layout v7 === */
+#accountsView .accountToolbar {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 12px 14px !important;
+}
+
+#accountsView .accountFilterBar {
+  gap: 10px !important;
+}
+
+#accountsView #searchInput {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+#accountsView #groupFilter.hidden {
+  display: none !important;
+}
+
+#accountsView .leftActionCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#accountsView .deleteMenuButton {
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 11px;
+  border: 1px solid rgba(248, 113, 113, .34);
+  color: rgba(254, 202, 202, .92);
+  background: linear-gradient(180deg, rgba(127, 29, 29, .34), rgba(62, 13, 20, .44));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 24px rgba(127, 29, 29, .12);
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+#accountsView .deleteMenuButton:hover,
+#accountsView .deleteMenuButton[aria-expanded="true"] {
+  transform: translateY(-1px);
+  border-color: rgba(248, 113, 113, .58);
+  background: linear-gradient(180deg, rgba(153, 27, 27, .48), rgba(69, 10, 10, .58));
+  box-shadow: 0 14px 34px rgba(127, 29, 29, .18);
+}
+
+#accountsView .errorInfoFilters {
+  flex: 0 0 auto;
+  min-width: 128px;
+}
+
+#accountsView .errorInfoFilters .statusFilterTrigger {
+  height: 34px;
+  min-width: 122px;
+  border-radius: 11px;
+  background: rgba(8, 17, 34, .6);
+  border-color: rgba(148, 163, 184, .16);
+}
+
+#accountsView .errorInfoFilters .statusFilterTrigger.empty {
+  color: rgba(203, 213, 225, .62);
+  cursor: default;
+}
+
+#accountsView .errorInfoFilters .statusFilterMenu {
+  top: calc(100% + 8px);
+  left: 0;
+  right: auto;
+}
+
+#accountsView .statusFilterTags {
+  display: none !important;
+}
+
+#accountsView .compactActionBar {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+
+#accountsView .compactRefreshDock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+#accountsView .compactRefreshDock .fullScanButton {
+  display: inline-flex !important;
+  min-width: 88px;
+}
+
+#accountsView .quotaActionShell,
+#accountsView .quotaMenuToggle,
+#accountsView .quotaActionMenu {
+  display: none !important;
+}
+
+#accountsView .quotaRefresh {
+  min-width: 92px;
+}
+
+@media (max-width: 980px) {
+  #accountsView .compactActionBar {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .leftActionCluster,
+  #accountsView .compactRefreshDock {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+/* === Account Delete Menu Context Trim v8 === */
+#accountsView #deleteGroupButton {
+  display: none !important;
+}
+
+#accountsView .hiddenFile {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* === Account Toolbar QA Fix v9 === */
+#accountsView .accountToolbar {
+  grid-template-columns: minmax(0, 1fr) 236px !important;
+  align-items: start;
+  gap: 10px 12px !important;
+  padding: 12px 14px !important;
+}
+
+#accountsView .accountFilterBar {
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+
+#accountsView #searchInput {
+  flex: 1 1 248px !important;
+  min-width: 220px !important;
+  max-width: 300px !important;
+}
+
+#accountsView .accountFilterBar select,
+#accountsView #accountSort {
+  flex: 0 0 124px !important;
+  min-width: 112px !important;
+}
+
+#accountsView .compactUploadDock {
+  width: 236px !important;
+  min-height: 42px;
+  justify-self: end !important;
+  gap: 8px;
+}
+
+#accountsView .uploadJsonPrimary {
+  flex: 0 0 100px;
+  justify-content: center;
+}
+
+#accountsView .uploadFileStatus {
+  max-width: 98px;
+  font-size: 11px;
+}
+
+#accountsView .compactActionBar {
+  min-height: 36px;
+}
+
+#accountsView .deleteMenuButton,
+#accountsView .errorInfoFilters .statusFilterTrigger {
+  height: 32px;
+}
+
+#accountsView .errorInfoFilters .statusFilterTrigger {
+  color: rgba(191, 219, 254, .9);
+  border-color: rgba(56, 189, 248, .28);
+  background: linear-gradient(180deg, rgba(14, 116, 144, .2), rgba(8, 17, 34, .62));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+#accountsView .errorInfoFilters .statusFilterTrigger.empty {
+  color: rgba(191, 219, 254, .82);
+}
+
+#accountsView .errorInfoFilters .statusFilterTrigger:not(.empty):hover,
+#accountsView .errorInfoFilters .statusFilterShell.open .statusFilterTrigger {
+  border-color: rgba(56, 189, 248, .44);
+  background: linear-gradient(180deg, rgba(14, 116, 144, .28), rgba(8, 17, 34, .7));
+}
+
+#accountsView .compactRefreshDock .panelRefresh,
+#accountsView .compactRefreshDock .fullScanButton,
+#accountsView .compactRefreshDock .quotaRefresh {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center;
+  line-height: 1;
+}
+
+#accountsView .compactRefreshDock .fullScanButton {
+  min-width: 92px;
+  padding-inline: 12px;
+}
+
+#accountsView .quotaScanPanel {
+  margin-top: 8px;
+  padding: 8px 14px !important;
+  min-height: 42px;
+}
+
+#accountsView .quotaScanPanel > div:first-child b {
+  line-height: 1.1;
+}
+
+#accountsView .accountTablePanel {
+  margin-top: 10px !important;
+}
+
+#accountsView .accountRow {
+  min-height: 88px !important;
+  padding-top: 11px !important;
+  padding-bottom: 11px !important;
+}
+
+#accountsView .pager {
+  min-height: 50px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 1180px) {
+  #accountsView .accountToolbar {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .accountFilterBar {
+    flex-wrap: wrap !important;
+  }
+
+  #accountsView .compactUploadDock {
+    width: auto !important;
+    justify-self: end !important;
+  }
+}
+
+/* === Hidden File Input Cleanup v10 === */
+#accountsView .hiddenFile {
+  display: none !important;
+}
+
+/* === Compact Pager Jump v11 === */
+.pager {
+  gap: 12px;
+}
+
+.pagerControls {
+  gap: 7px;
+}
+
+.pagerJump {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 34px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 10px;
+}
+
+.pagerJump span,
+.pagerJump em {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.pagerJump input,
+#accountsView .pagerJump input,
+#accountMatrixView .pagerJump input,
+#usageView .pagerJump input {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  height: 24px !important;
+  padding: 0 4px !important;
+  box-sizing: border-box;
+  border-radius: 7px;
+}
+
+.pagerControls button {
+  min-width: 36px;
+  height: 34px;
+}
+
+@media (max-width: 760px) {
+  .pager {
+    align-items: flex-start;
+  }
+
+  .pagerControls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* === Workspace Atmosphere Balance v12 === */
+#accountsView,
+#accountMatrixView,
+#channelsView {
+  position: relative;
+  isolation: isolate;
+}
+
+#accountsView::before,
+#accountMatrixView::before,
+#channelsView::before {
+  content: "";
+  position: absolute;
+  inset: -42px -36px auto -36px;
+  height: 310px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .9;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(45, 212, 191, .13), transparent 34%),
+    radial-gradient(circle at 82% 10%, rgba(248, 177, 28, .095), transparent 30%),
+    radial-gradient(circle at 52% 70%, rgba(168, 85, 247, .055), transparent 36%),
+    linear-gradient(180deg, rgba(4, 10, 20, .18), transparent 76%);
+  filter: blur(.2px);
+}
+
+#accountsView::after,
+#accountMatrixView::after,
+#channelsView::after {
+  content: "";
+  position: absolute;
+  inset: 120px -30px auto -30px;
+  height: 360px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .52;
+  background:
+    radial-gradient(circle at 90% 16%, rgba(45, 212, 191, .07), transparent 34%),
+    radial-gradient(circle at 12% 58%, rgba(248, 177, 28, .055), transparent 32%);
+}
+
+#accountsView .accountToolbar,
+#accountMatrixView .matrixIntro,
+#channelsView .channelToolbar,
+#accountsView .accountTablePanel,
+#accountMatrixView .accountCanvas,
+#channelsView .channelDetail {
+  background:
+    linear-gradient(180deg, rgba(17, 26, 42, .82), rgba(7, 13, 25, .82)),
+    radial-gradient(circle at 12% 0%, rgba(45, 212, 191, .06), transparent 36%),
+    radial-gradient(circle at 92% 18%, rgba(248, 177, 28, .045), transparent 34%) !important;
+  border-color: rgba(148, 163, 184, .13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 18px 54px rgba(0,0,0,.2) !important;
+}
+
+#accountsView .accountRow,
+#accountMatrixView .accountCard,
+#channelsView .channelCard,
+#channelsView .healthAccountCard {
+  background:
+    linear-gradient(180deg, rgba(12, 20, 34, .84), rgba(5, 10, 20, .9)),
+    radial-gradient(circle at 7% 5%, rgba(45, 212, 191, .055), transparent 32%),
+    radial-gradient(circle at 96% 12%, rgba(248, 177, 28, .035), transparent 34%) !important;
+  border-color: rgba(148, 163, 184, .12) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 10px 30px rgba(0,0,0,.18) !important;
+}
+
+#accountsView .accountRow:hover,
+#accountMatrixView .accountCard:hover,
+#channelsView .channelCard:hover,
+#channelsView .healthAccountCard:hover {
+  background:
+    linear-gradient(180deg, rgba(15, 25, 40, .9), rgba(6, 12, 22, .92)),
+    radial-gradient(circle at 8% 0%, rgba(45, 212, 191, .09), transparent 34%),
+    radial-gradient(circle at 96% 16%, rgba(248, 177, 28, .07), transparent 34%) !important;
+  border-color: rgba(45, 212, 191, .22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.04),
+    0 18px 42px rgba(0,0,0,.26),
+    0 0 0 1px rgba(248, 177, 28, .025) !important;
+}
+
+#accountMatrixView .accountCard.providerClaude,
+#channelsView .channelCard.warn {
+  border-color: rgba(248, 177, 28, .18) !important;
+}
+
+#accountMatrixView .accountCard.providerGemini,
+#channelsView .channelCard.ok {
+  border-color: rgba(45, 212, 191, .18) !important;
+}
+
+#accountMatrixView .accountCard.providerKimi {
+  border-color: rgba(168, 85, 247, .14) !important;
+}
+
+#accountsView .accountTableHead,
+#channelsView .channelTop p,
+#accountMatrixView .accountTitle span,
+#accountMatrixView .tag,
+#channelsView .channelStats span {
+  color: rgba(203, 213, 225, .68) !important;
+}
+
+#accountsView .quotaMini i,
+#accountMatrixView .channelMeter i,
+#channelsView .channelMeter i,
+#channelsView .providerMeter i {
+  background: linear-gradient(90deg, rgba(125, 211, 252, .92), rgba(77, 218, 166, .88), rgba(248, 177, 28, .92)) !important;
+}
+
+#channelsView .channelStats div,
+#accountMatrixView .accountStats div,
+#accountMatrixView .realStats div {
+  background:
+    linear-gradient(180deg, rgba(7, 13, 25, .58), rgba(3, 8, 16, .5)),
+    radial-gradient(circle at 0% 0%, rgba(248, 177, 28, .045), transparent 42%) !important;
+  border: 1px solid rgba(148, 163, 184, .08);
+}
+
+#channelsView .providerMark,
+#accountMatrixView .avatar,
+#accountsView .avatar.small {
+  box-shadow: 0 0 22px rgba(45, 212, 191, .1), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/* === Atmosphere Overflow Guard v13 === */
+#accountsView,
+#accountMatrixView,
+#channelsView {
+  overflow-x: clip;
+}
+
+#accountsView::before,
+#accountMatrixView::before,
+#channelsView::before {
+  inset-inline: 0;
+}
+
+#accountsView::after,
+#accountMatrixView::after,
+#channelsView::after {
+  inset-inline: 0;
+}
+
+/* === User Requested Rebalance v14 === */
+/* Restore quota meters to the calmer pre-atmosphere look. */
+#accountsView .quotaMini i,
+#accountMatrixView .channelMeter i,
+#channelsView .channelMeter i,
+#channelsView .providerMeter i {
+  background: rgba(148, 163, 184, 0.12) !important;
+}
+
+#accountsView .quotaMini i em,
+#accountMatrixView .channelMeter i,
+#channelsView .channelMeter i,
+#channelsView .providerMeter i {
+  background: linear-gradient(90deg, var(--cyan), var(--blue)) !important;
+}
+
+#accountsView .quotaMini > div:first-child i em {
+  background: linear-gradient(90deg, #7dd3fc, #5eead4) !important;
+}
+
+#accountsView .quotaMini > div:nth-child(2) i em {
+  background: linear-gradient(90deg, #7dd3fc, #facc15) !important;
+}
+
+/* Restore channel status surface; keep it out of the new atmosphere treatment. */
+#channelsView::before,
+#channelsView::after {
+  display: none !important;
+}
+
+#channelsView .channelToolbar,
+#channelsView .channelDetail {
+  background: linear-gradient(180deg, rgba(21, 34, 55, 0.94), rgba(13, 24, 42, 0.92)) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+
+#channelsView .channelCard {
+  background:
+    linear-gradient(180deg, rgba(20, 33, 53, 0.88), rgba(11, 19, 34, 0.8)) !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+  box-shadow: none !important;
+}
+
+#channelsView .channelCard.ok {
+  border-color: rgba(49, 233, 129, 0.2) !important;
+}
+
+#channelsView .channelCard.warn {
+  border-color: rgba(248, 177, 28, 0.2) !important;
+}
+
+#channelsView .channelCard.bad {
+  border-color: rgba(255, 95, 87, 0.2) !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(23, 216, 199, 0.26) !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Usage records: quieter dashboard-like rhythm without touching data rendering. */
+#usageView {
+  position: relative;
+  isolation: isolate;
+}
+
+#usageView::before {
+  content: "";
+  position: absolute;
+  inset: -36px 0 auto 0;
+  height: 260px;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 8%, rgba(45, 212, 191, .11), transparent 34%),
+    radial-gradient(circle at 82% 0%, rgba(248, 177, 28, .07), transparent 30%),
+    linear-gradient(180deg, rgba(5, 12, 24, .2), transparent 75%);
+}
+
+#usageView .heroGrid.small {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#usageView .heroCard {
+  min-height: 112px;
+  padding: 18px 18px;
+  background:
+    linear-gradient(180deg, rgba(15, 25, 41, .86), rgba(7, 13, 25, .88)),
+    radial-gradient(circle at 8% 0%, rgba(45, 212, 191, .065), transparent 36%),
+    radial-gradient(circle at 94% 16%, rgba(248, 177, 28, .04), transparent 32%) !important;
+  border-color: rgba(148, 163, 184, .13);
+}
+
+#usageView .tablePanel {
+  background:
+    linear-gradient(180deg, rgba(15, 25, 41, .88), rgba(7, 13, 25, .9)),
+    radial-gradient(circle at 15% 0%, rgba(45, 212, 191, .045), transparent 34%) !important;
+  border-color: rgba(148, 163, 184, .13) !important;
+  overflow: hidden;
+}
+
+#usageView .panelHeader {
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, .1);
+}
+
+#usageView .usageTools {
+  display: grid;
+  grid-template-columns: minmax(280px, auto) minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 14px;
+}
+
+#usageView .dateFilters {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(148, 163, 184, .12);
+  border-radius: 14px;
+  background: rgba(5, 10, 20, .34);
+}
+
+#usageView .dateFilters input,
+#usageView .usageTools select {
+  height: 34px;
+  border: 1px solid rgba(148, 163, 184, .14);
+  border-radius: 10px;
+  background: rgba(6, 12, 24, .72);
+  color: var(--soft);
+  padding: 0 10px;
+}
+
+#usageView .dateFilters span {
+  color: rgba(203, 213, 225, .56);
+  font-size: 12px;
+}
+
+#usageView #usageQueryButton {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(45, 212, 191, .22);
+  background: rgba(20, 184, 166, .12);
+  color: #ccfbf1;
+  font-weight: 800;
+}
+
+#usageView .filterChips {
+  justify-content: center;
+  gap: 8px;
+}
+
+#usageView .filterChips button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, .13);
+  background: rgba(6, 12, 24, .46);
+}
+
+#usageView .filterChips button.active {
+  border-color: rgba(45, 212, 191, .36);
+  background: linear-gradient(180deg, rgba(20, 184, 166, .18), rgba(6, 12, 24, .58));
+  color: #d2fffb;
+}
+
+#usageView .usageTableWrap {
+  border: 1px solid rgba(148, 163, 184, .1);
+  border-radius: 14px;
+  background: rgba(3, 8, 16, .34);
+  overflow: hidden;
+}
+
+#usageView table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#usageView th {
+  height: 42px;
+  padding: 0 16px;
+  color: rgba(203, 213, 225, .64);
+  background: rgba(10, 19, 33, .72);
+  border-bottom: 1px solid rgba(148, 163, 184, .1);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+#usageView td {
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, .075);
+}
+
+#usageView tbody tr {
+  transition: background .16s ease;
+}
+
+#usageView tbody tr:hover {
+  background: rgba(45, 212, 191, .045);
+}
+
+#usageView .usageAccount b,
+#usageView .tokenStrong {
+  color: rgba(226, 232, 240, .94);
+}
+
+#usageView .pager {
+  border-top: 0;
+  padding-inline: 4px;
+}
+
+@media (max-width: 1180px) {
+  #usageView .usageTools {
+    grid-template-columns: 1fr;
+  }
+
+  #usageView .filterChips {
+    justify-content: flex-start;
+  }
+}
+
+/* === Calm Quota Bars v15 === */
+#accountsView .quotaMini i {
+  background: rgba(148, 163, 184, 0.12) !important;
+}
+
+#accountsView .quotaMini i em,
+#accountsView .quotaMini > div:first-child i em,
+#accountsView .quotaMini > div:nth-child(2) i em,
+#accountsView .quotaMini > div:nth-child(3) i em {
+  background: linear-gradient(90deg, rgba(125, 211, 252, .95), rgba(23, 216, 199, .88)) !important;
+}
+
+#accountsView .quotaMini > div.emptyQuota i em,
+#accountsView .quotaMini > div:has(.bad) i em {
+  background: rgba(148, 163, 184, .42) !important;
+}
+
+/* === Final UI Correction v16 === */
+/* Restore the quota scan progress bar: this is the health/check strip, not the per-window quota bars. */
+#accountsView .quotaScanTrack i,
+#quotaScanBar {
+  background: linear-gradient(90deg, var(--cyan), var(--green), var(--amber)) !important;
+}
+
+/* Keep account quota mini bars calm but readable. */
+#accountsView .quotaMini i {
+  background: rgba(148, 163, 184, 0.12) !important;
+}
+
+#accountsView .quotaMini i em {
+  background: linear-gradient(90deg, #7dd3fc, #facc15) !important;
+}
+
+/* Wider account row layout: give quota and usage real room on desktop. */
+@media (min-width: 1181px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(250px, 1.1fr)
+      minmax(118px, .42fr)
+      minmax(340px, 1.22fr)
+      minmax(210px, .72fr)
+      168px !important;
+    column-gap: 18px !important;
+  }
+
+  #accountsView .accountTableHead {
+    padding-inline: 16px !important;
+  }
+
+  #accountsView .accountRow {
+    padding-inline: 16px !important;
+  }
+
+  #accountsView .quotaMini > div:not(.quotaResetRow) {
+    grid-template-columns: 34px 54px minmax(190px, 1fr) !important;
+    gap: 9px !important;
+  }
+
+  #accountsView .usageCell {
+    min-width: 190px !important;
+  }
+}
+
+@media (min-width: 1500px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(300px, 1.15fr)
+      minmax(128px, .42fr)
+      minmax(420px, 1.35fr)
+      minmax(240px, .78fr)
+      176px !important;
+    column-gap: 22px !important;
+  }
+
+  #accountsView .quotaMini > div:not(.quotaResetRow) {
+    grid-template-columns: 36px 58px minmax(260px, 1fr) !important;
+  }
+}
+
+/* Restore channel status to its original calm card system. */
+#channelsView,
+#channelsView.view.active {
+  isolation: auto !important;
+  overflow-x: visible !important;
+}
+
+#channelsView::before,
+#channelsView::after {
+  content: none !important;
+  display: none !important;
+}
+
+#channelsView .channelToolbar {
+  background: linear-gradient(180deg, rgba(21, 34, 55, 0.94), rgba(13, 24, 42, 0.92)) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+#channelsView .channelCards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)) !important;
+  gap: 18px !important;
+}
+
+#channelsView .channelCard {
+  padding: 18px !important;
+  color: inherit !important;
+  font: inherit !important;
+  text-align: left !important;
+  background: linear-gradient(180deg, rgba(20, 33, 53, 0.88), rgba(11, 19, 34, 0.8)) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--shadow) !important;
+  transform: none;
+}
+
+#channelsView .channelCard.ok {
+  box-shadow: inset 0 0 0 1px rgba(49, 233, 129, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard.warn {
+  box-shadow: inset 0 0 0 1px rgba(248, 177, 28, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard.bad {
+  box-shadow: inset 0 0 0 1px rgba(255, 95, 87, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(23, 216, 199, 0.26) !important;
+  box-shadow: inset 0 0 0 1px rgba(23, 216, 199, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelTop {
+  margin-bottom: 18px !important;
+}
+
+#channelsView .channelStats {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 12px !important;
+}
+
+#channelsView .channelStats div {
+  min-height: 74px !important;
+  padding: 12px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: rgba(9, 15, 29, 0.48) !important;
+}
+
+#channelsView .channelStats span,
+#channelsView .sparkLabel {
+  color: var(--muted) !important;
+  font-size: 12px !important;
+}
+
+#channelsView .channelStats strong {
+  display: block !important;
+  margin-top: 7px !important;
+  font-size: 25px !important;
+}
+
+#channelsView .channelRateBars i {
+  background: rgba(148, 163, 184, 0.18) !important;
+}
+
+#channelsView .channelRateBars .okBar {
+  background: linear-gradient(90deg, var(--cyan), var(--green)) !important;
+}
+
+#channelsView .channelRateBars .badBar {
+  background: linear-gradient(90deg, var(--red), var(--amber)) !important;
+}
+
+#channelsView .channelDetail {
+  display: grid !important;
+  gap: 18px !important;
+  background: linear-gradient(180deg, rgba(21, 34, 55, 0.94), rgba(13, 24, 42, 0.92)) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* === Account Width And Quota Restore v17 === */
+/* Restore original-looking account quota bars: cyan to amber, not the blue-only correction. */
+#accountsView .quotaMini i {
+  background: rgba(148, 163, 184, 0.12) !important;
+}
+
+#accountsView .quotaMini i em,
+#accountsView .quotaMini > div:first-child i em,
+#accountsView .quotaMini > div:nth-child(2) i em,
+#accountsView .quotaMini > div:nth-child(3) i em {
+  background: linear-gradient(90deg, #7dd3fc, #facc15) !important;
+}
+
+/* Fit the 1280px viewport while giving quota and usage noticeably more room. */
+@media (min-width: 1181px) and (max-width: 1499px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(214px, 1.02fr)
+      minmax(100px, .38fr)
+      minmax(270px, 1.05fr)
+      minmax(160px, .62fr)
+      144px !important;
+    column-gap: 10px !important;
+  }
+
+  #accountsView .accountRow {
+    padding-inline: 14px !important;
+  }
+
+  #accountsView .quotaMini > div:not(.quotaResetRow) {
+    grid-template-columns: 32px 50px minmax(162px, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  #accountsView .usageCell {
+    min-width: 0 !important;
+  }
+
+  #accountsView .rowActions {
+    width: 144px;
+  }
+
+  #accountsView .rowActions button {
+    padding-inline: 8px !important;
+  }
+}
+
+@media (min-width: 1500px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(280px, 1.08fr)
+      minmax(118px, .38fr)
+      minmax(380px, 1.28fr)
+      minmax(220px, .7fr)
+      170px !important;
+    column-gap: 18px !important;
+  }
+
+  #accountsView .quotaMini > div:not(.quotaResetRow) {
+    grid-template-columns: 34px 56px minmax(250px, 1fr) !important;
+  }
+}
+
+#accountsView .accountTablePanel,
+#accountsView .accountRows,
+#accountsView .accountRow {
+  overflow-x: clip;
+}
+
+/* === CPA Manager Reference Channel And Account Fit v18 === */
+/* Account table: fit inside the panel instead of clipping overflow. */
+#accountsView .accountRows {
+  padding-inline: 14px !important;
+  box-sizing: border-box;
+}
+
+#accountsView .accountRow {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-inline: 0 !important;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1181px) and (max-width: 1499px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(204px, 1fr)
+      minmax(98px, .36fr)
+      minmax(268px, 1.04fr)
+      minmax(154px, .58fr)
+      142px !important;
+    column-gap: 10px !important;
+  }
+
+  #accountsView .accountTableHead {
+    padding-inline: 16px !important;
+  }
+
+  #accountsView .accountRow {
+    padding-inline: 14px !important;
+  }
+}
+
+/* Channel status: align with CPA Manager showcase, compact provider matrix. */
+#channelsView .channelToolbar {
+  min-height: 78px;
+  padding: 18px 20px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(180deg, rgba(19, 32, 53, .92), rgba(11, 21, 38, .9)) !important;
+}
+
+#channelsView .channelCards {
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+#channelsView .channelCard {
+  min-height: 186px;
+  padding: 14px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, rgba(22, 35, 56, .92), rgba(10, 18, 33, .92)) !important;
+  border: 1px solid rgba(125, 148, 184, .18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 14px 34px rgba(0,0,0,.22) !important;
+}
+
+#channelsView .channelCard.ok {
+  border-color: rgba(23, 216, 199, .22) !important;
+}
+
+#channelsView .channelCard.warn,
+#channelsView .channelCard.bad {
+  border-color: rgba(248, 113, 113, .2) !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-1px);
+  border-color: rgba(23, 216, 199, .3) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 18px 42px rgba(0,0,0,.26) !important;
+}
+
+#channelsView .channelTop {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px !important;
+}
+
+#channelsView .providerMark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+#channelsView .channelTop h3 {
+  font-size: 15px;
+  line-height: 1.12;
+}
+
+#channelsView .channelTop p {
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(148, 163, 184, .78) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#channelsView .channelTop .badge {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+#channelsView .channelStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+#channelsView .channelStats div {
+  min-height: 56px !important;
+  padding: 10px !important;
+  border-radius: 9px !important;
+  background: rgba(5, 12, 24, .48) !important;
+  border-color: rgba(148, 163, 184, .1) !important;
+}
+
+#channelsView .channelStats span {
+  font-size: 10px !important;
+}
+
+#channelsView .channelStats strong {
+  margin-top: 6px !important;
+  font-size: 20px !important;
+}
+
+#channelsView .channelRateBars {
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(148, 163, 184, .18);
+}
+
+#channelsView .channelRateBars > div {
+  grid-template-columns: 32px minmax(0, 1fr) 36px;
+  gap: 8px;
+  font-size: 10px;
+}
+
+#channelsView .channelRateBars i {
+  height: 6px;
+  background: rgba(148, 163, 184, .16) !important;
+}
+
+#channelsView .channelRateBars .okBar {
+  background: linear-gradient(90deg, var(--cyan), var(--blue)) !important;
+}
+
+#channelsView .channelRateBars .badBar {
+  background: linear-gradient(90deg, var(--amber), var(--red)) !important;
+}
+
+#channelsView .channelRateBars.empty {
+  border: 1px dashed rgba(148, 163, 184, .24);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+#channelsView .channelDetail {
+  border-radius: 18px !important;
+}
+
+/* === Account Separation And CPA Channel Restore v19 === */
+/* Account list: add a real visual lane between quota and usage. */
+#accountsView .accountTableHead {
+  grid-template-columns:
+    minmax(210px, 1fr)
+    minmax(96px, .36fr)
+    minmax(270px, 1.08fr)
+    34px
+    minmax(156px, .62fr)
+    142px !important;
+  column-gap: 10px !important;
+}
+
+#accountsView .accountTableHead > div:nth-child(4) {
+  grid-column: 5;
+}
+
+#accountsView .accountTableHead > div:nth-child(5) {
+  grid-column: 6;
+}
+
+#accountsView .accountRow {
+  grid-template-columns:
+    minmax(210px, 1fr)
+    minmax(96px, .36fr)
+    minmax(270px, 1.08fr)
+    34px
+    minmax(156px, .62fr)
+    142px !important;
+  column-gap: 10px !important;
+}
+
+#accountsView .quotaCell {
+  min-width: 0;
+}
+
+#accountsView .usageSpacer {
+  align-self: stretch;
+  width: 1px;
+  justify-self: center;
+  background: linear-gradient(180deg, transparent, rgba(148, 163, 184, .16), transparent);
+}
+
+#accountsView .usageCell {
+  padding-left: 2px;
+}
+
+#accountsView .accountRows {
+  padding-inline: 14px !important;
+}
+
+#accountsView .accountRow {
+  width: 100% !important;
+  box-sizing: border-box;
+  margin-inline: 0 !important;
+}
+
+@media (min-width: 1500px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(280px, 1.05fr)
+      minmax(118px, .35fr)
+      minmax(390px, 1.25fr)
+      46px
+      minmax(220px, .68fr)
+      170px !important;
+    column-gap: 14px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  #accountsView .accountTableHead {
+    display: none;
+  }
+
+  #accountsView .accountRow {
+    grid-template-columns: 1fr !important;
+  }
+
+  #accountsView .usageSpacer {
+    display: none;
+  }
+}
+
+/* Channel status: restore CPA Manager's larger, flowing provider cards. */
+#channelsView::before,
+#channelsView::after {
+  content: none !important;
+  display: none !important;
+}
+
+#channelsView .channelToolbar {
+  background: linear-gradient(180deg, rgba(21, 34, 55, 0.94), rgba(13, 24, 42, 0.92)) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--shadow) !important;
+}
+
+#channelsView .channelCards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)) !important;
+  gap: 26px !important;
+}
+
+#channelsView .channelCard {
+  min-height: 340px !important;
+  padding: 26px !important;
+  border-radius: 20px !important;
+  background:
+    linear-gradient(180deg, rgba(20, 33, 53, 0.88), rgba(11, 19, 34, 0.8)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+#channelsView .channelCard.ok {
+  box-shadow: inset 0 0 0 1px rgba(49, 233, 129, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard.warn {
+  box-shadow: inset 0 0 0 1px rgba(248, 177, 28, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard.bad {
+  box-shadow: inset 0 0 0 1px rgba(255, 95, 87, 0.08), var(--shadow) !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(23, 216, 199, 0.26) !important;
+}
+
+#channelsView .channelTop {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px !important;
+}
+
+#channelsView .providerMark {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  font-size: 14px;
+}
+
+#channelsView .channelTop h3 {
+  font-size: 17px;
+}
+
+#channelsView .channelTop p {
+  font-size: 12px;
+  color: var(--muted) !important;
+}
+
+#channelsView .channelTop .badge {
+  margin-left: auto;
+}
+
+#channelsView .channelStats {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 12px !important;
+}
+
+#channelsView .channelStats div {
+  min-height: 92px !important;
+  padding: 14px !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  border-radius: 16px !important;
+  background: rgba(9, 15, 29, 0.46) !important;
+}
+
+#channelsView .channelStats span {
+  color: var(--muted) !important;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+
+#channelsView .channelStats strong {
+  display: block !important;
+  margin-top: 14px !important;
+  font-size: 24px !important;
+}
+
+#channelsView .channelRateBars {
+  display: grid !important;
+  gap: 10px !important;
+  margin-top: 22px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+#channelsView .channelRateBars > div {
+  grid-template-columns: 42px 1fr 48px !important;
+  gap: 10px !important;
+  font-size: 12px !important;
+}
+
+#channelsView .channelRateBars i {
+  height: 8px !important;
+  background: rgba(148, 163, 184, 0.18) !important;
+}
+
+#channelsView .channelRateBars .okBar {
+  background: linear-gradient(90deg, var(--cyan), var(--green)) !important;
+}
+
+#channelsView .channelRateBars .badBar {
+  background: linear-gradient(90deg, var(--red), var(--amber)) !important;
+}
+
+/* === Account True Fit v20 === */
+#accountsView .accountRows {
+  padding-inline: 14px !important;
+  box-sizing: border-box;
+}
+
+@media (min-width: 981px) and (max-width: 1499px) {
+  #accountsView .accountTableHead,
+  #accountsView .accountRow {
+    grid-template-columns:
+      minmax(170px, .9fr)
+      88px
+      minmax(230px, 1.1fr)
+      42px
+      150px
+      130px !important;
+    column-gap: 8px !important;
+  }
+
+  #accountsView .accountRow {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 14px !important;
+    box-sizing: border-box;
+  }
+
+  #accountsView .accountTableHead {
+    padding-inline: 16px !important;
+    box-sizing: border-box;
+  }
+
+  #accountsView .quotaMini > div:not(.quotaResetRow) {
+    grid-template-columns: 32px 48px minmax(142px, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  #accountsView .usageCell {
+    min-width: 0 !important;
+  }
+
+  #accountsView .rowActions {
+    width: 130px !important;
+    gap: 5px !important;
+  }
+
+  #accountsView .rowActions button {
+    padding-inline: 7px !important;
+  }
+}
+
+#accountsView .usageSpacer {
+  align-self: stretch;
+  width: 1px;
+  justify-self: center;
+  background: linear-gradient(180deg, transparent, rgba(148, 163, 184, .18), transparent);
+}
+
+/* === Channel Flowline Premium v21 === */
+#channelsView .channelCards {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+  gap: 18px !important;
+}
+
+#channelsView .channelCard {
+  position: relative;
+  min-height: 308px !important;
+  padding: 22px !important;
+  overflow: hidden;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(125, 211, 252, .08), transparent 34%),
+    linear-gradient(180deg, rgba(24, 38, 61, .92), rgba(10, 18, 33, .88)) !important;
+  border: 1px solid rgba(148, 163, 184, .18) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 22px 64px rgba(0,0,0,.28) !important;
+}
+
+#channelsView .channelCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    linear-gradient(120deg, transparent 0%, rgba(125, 211, 252, .34) 18%, transparent 34%, transparent 66%, rgba(248, 177, 28, .16) 82%, transparent 100%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  opacity: .5;
+}
+
+#channelsView .channelCard::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 2px;
+  left: -70px;
+  top: 62%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, .42), rgba(45, 212, 191, .2), transparent);
+  transform: rotate(-12deg);
+  opacity: .55;
+  animation: channelFlowLine 5.8s ease-in-out infinite;
+}
+
+@keyframes channelFlowLine {
+  0%, 100% { transform: translateX(0) rotate(-12deg); opacity: .22; }
+  45% { transform: translateX(360px) rotate(-12deg); opacity: .62; }
+}
+
+#channelsView .channelCard.ok {
+  border-color: rgba(23, 216, 199, .26) !important;
+}
+
+#channelsView .channelCard.warn {
+  border-color: rgba(248, 177, 28, .22) !important;
+}
+
+#channelsView .channelCard.bad {
+  border-color: rgba(255, 95, 87, .2) !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, .34) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 24px 72px rgba(0,0,0,.34), 0 0 0 1px rgba(23,216,199,.04) !important;
+}
+
+#channelsView .channelTop {
+  margin-bottom: 20px !important;
+}
+
+#channelsView .channelStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+#channelsView .channelStats div {
+  min-height: 86px !important;
+  padding: 12px !important;
+  border-radius: 14px !important;
+  background: rgba(5, 12, 24, .48) !important;
+}
+
+#channelsView .channelStats strong {
+  margin-top: 12px !important;
+  font-size: 24px !important;
+}
+
+#channelsView .channelRateBars {
+  margin-top: 20px !important;
+  padding: 12px !important;
+  border: 1px dashed rgba(148, 163, 184, .18) !important;
+  border-radius: 14px;
+  background: rgba(3, 8, 16, .18);
+}
+
+/* === Channel minimal fixes v22b === */
+#channelsView .channelCard::after {
+  display: none !important;
+  animation: none !important;
+}
+
+#channelsView .badge.empty {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--soft);
+}
+
+#channelsView .channelCard.empty {
+  border-color: rgba(148, 163, 184, .18) !important;
+}
+
+#channelsView .channelDetail.hidden {
+  display: none !important;
+}
+
+/* === CPA Manager channel card skin restore v23 === */
+#channelsView .channelCards {
+  width: 100%;
+  max-width: 1056px;
+  grid-template-columns: repeat(3, minmax(0, 340px)) !important;
+  justify-content: start;
+  gap: 18px !important;
+  align-content: start;
+}
+
+#channelsView .channelCard {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 252px !important;
+  padding: 18px !important;
+  overflow: hidden;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(circle at 92% 12%, rgba(23, 216, 199, 0.12), transparent 24%),
+    linear-gradient(135deg, rgba(23, 216, 199, 0.07), transparent 34%),
+    linear-gradient(180deg, rgba(19, 32, 53, 0.92), rgba(8, 15, 29, 0.88)) !important;
+  border: 1px solid rgba(148, 163, 184, .18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 48px rgba(0, 0, 0, 0.18) !important;
+}
+
+#channelsView .channelCard::before,
+#channelsView .channelCard::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+
+#channelsView .channelCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(23, 216, 199, 0.44) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 60px rgba(0, 0, 0, 0.28) !important;
+}
+
+#channelsView .channelStats div {
+  min-height: 60px !important;
+  padding: 9px 10px !important;
+}
+
+#channelsView .channelStats strong {
+  margin-top: 8px !important;
+  font-size: 22px !important;
+}
+
+#channelsView .channelRateBars {
+  margin-top: 14px !important;
+  padding: 10px !important;
+  border: 1px solid rgba(148, 163, 184, 0.1) !important;
+  border-radius: 14px;
+  background: rgba(5, 10, 20, 0.28);
+}
+
+#channelsView .providerMark {
+  box-shadow: 0 0 22px rgba(23, 216, 199, 0.12);
+}
+
+@media (min-width: 1560px) {
+  #channelsView .channelCards {
+    max-width: 1414px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 1320px) {
+  #channelsView .channelCards {
+    max-width: none;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  #channelsView .channelCards {
+    max-width: none;
+    grid-template-columns: 1fr !important;
   }
 }

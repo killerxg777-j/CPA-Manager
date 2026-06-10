@@ -1,4 +1,4 @@
-﻿const state = {
+const state = {
   snapshot: null,
   view: "dashboard",
   selectedProvider: null,
@@ -6,10 +6,12 @@
   accountMatrixPage: 1,
   usagePage: 1,
   accountPageSize: 6,
-  usagePageSize: 6,
+  usagePageSize: 10,
   usageFilter: "all",
   usageSort: "recent",
   accountSort: "priority",
+  statusCodeFilters: new Set(),
+  statusFilterOpen: false,
   usageStartDate: "",
   usageEndDate: "",
   trendRange: "day",
@@ -18,6 +20,7 @@
   quotaRefreshKey: "",
   isFullQuotaRefreshing: false,
   hasFullQuotaScan: false,
+  quotaScan: null,
 };
 
 const knownProviders = ["codex", "claude", "gemini", "openai", "kimi", "xai", "antigravity"];
@@ -70,6 +73,7 @@ const els = {
   searchInput: document.querySelector("#searchInput"),
   providerFilter: document.querySelector("#providerFilter"),
   stateFilter: document.querySelector("#stateFilter"),
+  statusCodeFilters: document.querySelector("#statusCodeFilters"),
   accountSort: document.querySelector("#accountSort"),
   groupFilter: document.querySelector("#groupFilter"),
   uploadGroupName: document.querySelector("#uploadGroupName"),
@@ -80,6 +84,15 @@ const els = {
   deleteGroupButton: document.querySelector("#deleteGroupButton"),
   deleteFilteredButton: document.querySelector("#deleteFilteredButton"),
   currentPageQuotaButton: document.querySelector("#currentPageQuotaButton"),
+  moreAccountActionsButton: document.querySelector("#moreAccountActionsButton"),
+  moreAccountActionsMenu: document.querySelector("#moreAccountActionsMenu"),
+  quotaActionMenuButton: document.querySelector("#quotaActionMenuButton"),
+  quotaActionMenu: document.querySelector("#quotaActionMenu"),
+  quotaScanPanel: document.querySelector("#quotaScanPanel"),
+  quotaScanTitle: document.querySelector("#quotaScanTitle"),
+  quotaScanDetail: document.querySelector("#quotaScanDetail"),
+  quotaScanBar: document.querySelector("#quotaScanBar"),
+  quotaScanStats: document.querySelector("#quotaScanStats"),
   usageRequestCount: document.querySelector("#usageRequestCount"),
   usageTokenTotal: document.querySelector("#usageTokenTotal"),
   usageTokenBreakdown: document.querySelector("#usageTokenBreakdown"),
@@ -97,6 +110,11 @@ const els = {
   channelCards: document.querySelector("#channelCards"),
   channelDetail: document.querySelector("#channelDetail"),
   channelBackButton: document.querySelector("#channelBackButton"),
+  snapshotDrawer: document.querySelector("#snapshotDrawer"),
+  snapshotTitle: document.querySelector("#snapshotTitle"),
+  snapshotSubtitle: document.querySelector("#snapshotSubtitle"),
+  snapshotHistory: document.querySelector("#snapshotHistory"),
+  snapshotCloseButton: document.querySelector("#snapshotCloseButton"),
 };
 
 const refreshButtons = [...document.querySelectorAll("[data-refresh]")];
@@ -145,6 +163,26 @@ function clearError() {
   els.errorBox.classList.add("hidden");
 }
 
+function syncRefreshButtonLabels() {
+  refreshButtons.filter((button) => button.dataset.refresh !== "quota").forEach((button) => {
+    button.textContent = state.view === "accounts" ? "全量核验" : "刷新";
+  });
+}
+
+function quotaScanSummary(quotas) {
+  const values = Object.values(quotas || {});
+  let abnormal = 0;
+  let retry = 0;
+  let empty = 0;
+  values.forEach((quota) => {
+    const code = quotaErrorCode(quota);
+    if (code === 502 || code === 429 || code === 500 || code === 503 || code === 504) retry += 1;
+    else if (code || quota?.error) abnormal += 1;
+    else if (quotaWindows({ quota }).some((item) => Number(item.percent) <= 0)) empty += 1;
+  });
+  return { checked: values.length, abnormal, retry, empty };
+}
+
 function trendTooltipNode() {
   let node = document.querySelector("#trendTooltip");
   if (!node) {
@@ -175,10 +213,43 @@ function attachTrendTooltips() {
   });
 }
 
-function syncRefreshButtonLabels() {
-  refreshButtons.filter((button) => button.dataset.refresh !== "quota").forEach((button) => {
-    button.textContent = state.view === "accounts" ? "全量核验" : "刷新";
-  });
+function startQuotaScan(total, label = "核验任务") {
+  state.quotaScan = { label, total, done: 0, abnormal: 0, retry: 0, empty: 0, running: true };
+  renderQuotaScan();
+}
+
+function updateQuotaScan(delta = {}) {
+  if (!state.quotaScan) return;
+  state.quotaScan = {
+    ...state.quotaScan,
+    done: Math.min(state.quotaScan.total, state.quotaScan.done + Number(delta.checked || 0)),
+    abnormal: state.quotaScan.abnormal + Number(delta.abnormal || 0),
+    retry: state.quotaScan.retry + Number(delta.retry || 0),
+    empty: state.quotaScan.empty + Number(delta.empty || 0),
+  };
+  renderQuotaScan();
+}
+
+function finishQuotaScan() {
+  if (!state.quotaScan) return;
+  state.quotaScan.running = false;
+  renderQuotaScan();
+}
+
+function renderQuotaScan() {
+  const scan = state.quotaScan;
+  if (!scan || !els.quotaScanPanel) return;
+  const percent = scan.total ? Math.round((scan.done / scan.total) * 100) : 0;
+  els.quotaScanPanel.classList.remove("hidden");
+  els.quotaScanPanel.classList.toggle("done", !scan.running);
+  els.quotaScanTitle.textContent = scan.running ? scan.label : `${scan.label}完成`;
+  els.quotaScanDetail.textContent = `${fmt(scan.done)} / ${fmt(scan.total)} 个账号 · ${percent}%`;
+  els.quotaScanBar.style.width = `${Math.max(2, percent)}%`;
+  els.quotaScanStats.innerHTML = `
+    <span class="${scan.abnormal ? "bad" : ""}">异常 ${fmt(scan.abnormal)}</span>
+    <span class="${scan.retry ? "warn" : ""}">临时失败 ${fmt(scan.retry)}</span>
+    <span class="${scan.empty ? "neutral" : ""}">\u989d\u5ea6\u8017\u5c3d ${fmt(scan.empty)}</span>
+  `;
 }
 
 function setView(view) {
@@ -266,6 +337,114 @@ function authUsage(auth) {
   return quota ? { ...usage, quota } : (byAuthIndex[auth.authIndex] || null);
 }
 
+const QUOTA_RETRY_CODES = new Set([408, 429, 500, 501, 502, 503, 504]);
+const QUOTA_FATAL_CODES = new Set([400, 401, 402, 403, 404, 409, 422]);
+const HTTP_STATUS_CODE_PATTERN = /\b(400|401|402|403|404|408|409|422|429|500|501|502|503|504)\b/;
+const HTTP_STATUS_META = {
+  400: { short: "400", label: "400 Bad Request", note: "请求参数异常" },
+  401: { short: "401", label: "401 Unauthorized", note: "授权失效" },
+  402: { short: "402", label: "402 Payment Required", note: "额度/权限不足" },
+  403: { short: "403", label: "403 Forbidden", note: "权限拒绝" },
+  404: { short: "404", label: "404 Not Found", note: "额度端点不可达" },
+  408: { short: "408", label: "408 Timeout", note: "请求超时，可重试" },
+  409: { short: "409", label: "409 Conflict", note: "状态冲突" },
+  422: { short: "422", label: "422 Unprocessable", note: "账号数据不可处理" },
+  429: { short: "429", label: "429 Too Many Requests", note: "请求过频，可重试" },
+  500: { short: "500", label: "500 Server Error", note: "上游服务错误" },
+  501: { short: "501", label: "501 Not Implemented", note: "上游能力不可用" },
+  502: { short: "502", label: "502 Bad Gateway", note: "额度获取失败" },
+  503: { short: "503", label: "503 Unavailable", note: "上游暂不可用" },
+  504: { short: "504", label: "504 Gateway Timeout", note: "上游超时" },
+};
+
+function httpStatusMeta(code) {
+  const value = Number(code || 0);
+  return HTTP_STATUS_META[value] || { short: String(value || "--"), label: value ? `${value} HTTP Error` : "未知异常", note: "额度检测失败" };
+}
+
+const authStateStrategies = [
+  {
+    id: "disabled",
+    match: ({ auth }) => Boolean(auth.disabled),
+    build: () => ({ id: "disabled", label: "停用", note: "不参与调度", className: "warn", priority: 30, scoreCap: 0 }),
+  },
+  {
+    id: "quota_error",
+    match: ({ quotaCode }) => Boolean(quotaCode),
+    build: ({ quotaCode }) => {
+      const retryable = QUOTA_RETRY_CODES.has(quotaCode);
+      const fatal = QUOTA_FATAL_CODES.has(quotaCode);
+      const meta = httpStatusMeta(quotaCode);
+      return {
+        id: retryable ? "retryable" : "quota_error",
+        label: meta.short,
+        note: meta.note,
+        className: retryable ? "warn" : "bad",
+        code: quotaCode,
+        priority: fatal ? 0 : retryable ? 10 : 5,
+        scoreCap: retryable ? 60 : 20,
+      };
+    },
+  },
+  {
+    id: "quota_error_unknown",
+    match: ({ usage }) => Boolean(usage?.quota?.error),
+    build: () => ({ id: "quota_error", label: "异常", note: "额度检测失败", className: "bad", priority: 6, scoreCap: 20 }),
+  },
+  {
+    id: "quota_empty",
+    match: ({ usage }) => isQuotaEmpty(usage),
+    build: () => ({ id: "quota_empty", label: "\u989d\u5ea6\u8017\u5c3d", note: "5h \u7a97\u53e3\u5df2\u7528\u5b8c", className: "neutral", priority: 42, scoreCap: 72 }),
+  },
+  {
+    id: "unavailable",
+    match: ({ auth }) => Boolean(auth.unavailable),
+    build: ({ success }) => ({ id: "unavailable", label: "不可用", note: "CPA 标记不可用", className: "bad", priority: 7, scoreCap: Math.max(0, Math.round(success ?? 35)) }),
+  },
+  {
+    id: "raw_bad",
+    match: ({ rawStatus }) => ["error", "failed", "invalid", "expired"].some((item) => rawStatus.includes(item)),
+    build: ({ auth, success }) => ({ id: "raw_bad", label: auth.status || "异常", note: auth.statusMessage || "状态字段异常", className: "bad", priority: 8, scoreCap: Math.max(0, Math.round(success ?? 30)) }),
+  },
+  {
+    id: "healthy",
+    match: ({ rawStatus }) => ["ok", "healthy", "success", "ready", "available"].includes(rawStatus),
+    build: () => ({ id: "healthy", label: "可用", note: "状态字段正常", className: "ok", priority: 50 }),
+  },
+  {
+    id: "active",
+    match: ({ requests }) => requests > 0,
+    build: () => ({ id: "active", label: "活跃", note: "有真实请求记录", className: "ok", priority: 55 }),
+  },
+  {
+    id: "unknown",
+    match: () => true,
+    build: () => ({ id: "unknown", label: "未检测", note: "等待刷新", className: "unknown", priority: 40, scoreCap: null }),
+  },
+];
+
+function classifyAuthState(auth) {
+  const usage = authUsage(auth);
+  const requests = usage?.requests ?? auth.recentRequests?.length ?? 0;
+  const failed = usage?.failed ?? auth.failed ?? 0;
+  const success = requests ? ((requests - failed) / requests) * 100 : null;
+  const quotaCode = usage?.quota?.error ? quotaErrorCode(usage.quota) : 0;
+  const rawStatus = String(auth.status || "").toLowerCase();
+  const context = { auth, usage, requests, failed, success, quotaCode, rawStatus };
+  const strategy = authStateStrategies.find((item) => item.match(context));
+  const result = strategy.build(context);
+  return {
+    ...result,
+    usage,
+    requests,
+    failed,
+    success,
+    isProblem: result.className === "bad",
+    isRetryable: result.id === "retryable",
+    isEmpty: result.id === "quota_empty",
+  };
+}
+
 function primaryQuotaWindow(source) {
   const windows = source?.quota?.windows || [];
   return windows.find((item) => item.key === "5h" || String(item.label || "").includes("5 小时")) || windows[0] || null;
@@ -279,19 +458,11 @@ function isQuotaEmpty(source) {
 }
 
 function healthForAuth(auth) {
-  const usage = authUsage(auth);
-  if (usage?.quota?.error) return quotaErrorCode(usage.quota) === 502 ? 60 : 20;
-  if (isQuotaEmpty(usage)) return 15;
-  const requests = usage?.requests ?? auth.recentRequests?.length ?? 0;
-  const failed = usage?.failed ?? auth.failed ?? 0;
-  const success = requests ? Math.max(0, 100 - (failed / requests) * 100) : null;
-  if (auth.disabled) return 0;
-  if (auth.unavailable) return Math.max(0, Math.round(success ?? 35));
-  const status = String(auth.status || "").toLowerCase();
-  if (["error", "failed", "invalid", "expired"].some((item) => status.includes(item))) return Math.max(0, Math.round(success ?? 30));
-  if (success === null) return null;
-  let score = success;
-  return Math.max(0, Math.min(100, Math.round(score)));
+  const info = classifyAuthState(auth);
+  if (info.scoreCap !== undefined && info.scoreCap !== null) return info.scoreCap;
+  if (info.success !== null) return Math.max(0, Math.min(100, Math.round(info.success)));
+  if (info.id === "healthy") return 100;
+  return null;
 }
 
 function healthClass(score) {
@@ -302,26 +473,8 @@ function healthClass(score) {
 }
 
 function authStatusInfo(auth) {
-  if (auth.disabled) return { label: "\u505c\u7528", className: "warn", real: true };
-  if (auth.unavailable) return { label: "\u4e0d\u53ef\u7528", className: "bad", real: true };
-  const usage = authUsage(auth);
-  if (usage?.quota?.error) {
-    const statusCode = quotaErrorCode(usage.quota);
-    if (statusCode === 502) return { label: "额度待重试 502", className: "warn", real: true };
-    return { label: statusCode ? `额度异常 ${statusCode}` : "额度异常", className: "bad", real: true };
-  }
-  if (isQuotaEmpty(usage)) return { label: "额度空", className: "bad", real: true };
-  const status = String(auth.status || "").toLowerCase();
-  if (["ok", "healthy", "success", "ready", "available"].includes(status)) return { label: "\u53ef\u7528", className: "ok", real: true };
-  if (["error", "failed", "invalid", "expired"].some((item) => status.includes(item))) return { label: auth.status || "\u5f02\u5e38", className: "bad", real: true };
-  const requests = usage?.requests ?? auth.recentRequests?.length ?? 0;
-  const failed = usage?.failed ?? auth.failed ?? 0;
-  if (requests) {
-    const rate = ((requests - failed) / requests) * 100;
-    if (rate < 80) return { label: "\u8bf7\u6c42\u5f02\u5e38", className: "warn", real: true };
-    return { label: "\u6709\u8bf7\u6c42", className: "ok", real: true };
-  }
-  return { label: "无状态字段", className: "neutral", real: false };
+  const info = classifyAuthState(auth);
+  return { ...info, real: info.id !== "unknown" };
 }
 
 
@@ -391,12 +544,12 @@ function renderProviders(summary) {
     </button>`;
   }).join("") || `<div class="emptyState">\u6682\u65e0\u5e73\u53f0\u6570\u636e</div>`;
   const current = els.providerFilter.value;
-  els.providerFilter.innerHTML = `<option value="">\u5168\u90e8 Provider</option>${entries.map(([name]) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}`;
+  els.providerFilter.innerHTML = `<option value="">Provider</option>${entries.map(([name]) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}`;
   els.providerFilter.value = current;
   if (els.groupFilter) {
     const groupCurrent = els.groupFilter.value;
     const groups = [...new Set((state.snapshot?.authFiles || []).map((auth) => auth.group).filter(Boolean))].sort();
-    els.groupFilter.innerHTML = `<option value="">全部分组</option>${groups.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}`;
+    els.groupFilter.innerHTML = `<option value=""></option>${groups.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("")}`;
     els.groupFilter.value = groupCurrent;
   }
   [...els.providerCards.querySelectorAll(".providerCard")].forEach((card) => card.addEventListener("click", () => { state.selectedProvider = card.dataset.provider; setView("channels"); renderChannels(state.snapshot.summary); }));
@@ -526,13 +679,12 @@ function renderMonthlyTrend(entries) {
   const gap = months.length > 1 ? plot.width / (months.length - 1) : 0;
   const monthX = (monthIndex) => months.length === 1 ? plot.left + plot.width / 2 : plot.left + monthIndex * gap;
   const yFor = (value) => plot.top + plot.height - (Number(value || 0) / max) * plot.height;
-  const points = months.map(([, item], index) => `${monthX(index)},${yFor(item.tokens)}`).join(" ");
+  const points = months.map(([month, item], index) => `${monthX(index)},${yFor(item.tokens)}`).join(" ");
   const area = `${plot.left},${plot.top + plot.height} ${points} ${plot.left + plot.width},${plot.top + plot.height}`;
   const yTicks = [max, max * 0.5, 0];
   const monthDetails = months.map(([month, item], monthIndex) => {
     const total = Number(item.tokens || 0);
     const center = monthX(monthIndex);
-    const y = yFor(total);
     const detailTitle = [
       month,
       `总 Token ${fmt(total)}`,
@@ -543,6 +695,7 @@ function renderMonthlyTrend(entries) {
       `请求 ${fmt(item.requests || 0)}`,
       ...modelNames.map((name) => `${name} ${fmt(item.byModel?.[name] || 0)}`),
     ].join("\n");
+    const y = yFor(total);
     return `<g>
       <line class="monthGuide" x1="${center}" y1="${plot.top}" x2="${center}" y2="${plot.top + plot.height}" />
       <circle class="trendPoint input monthPoint" cx="${center}" cy="${y}" r="${total ? 4.4 : 3.2}"><title>${escapeHtml(detailTitle)}</title></circle>
@@ -651,6 +804,89 @@ function renderRecentMini() {
   }).join("") || `<div class="emptyState">\u6682\u65e0\u8bf7\u6c42\u8bb0\u5f55</div>`;
 }
 
+function statusFilterKey(info) {
+  if (info.code) return `code:${info.code}`;
+  return `state:${info.id}`;
+}
+
+const STATUS_FILTER_LABELS = {
+  "state:quota_empty": "\u989d\u5ea6\u8017\u5c3d",
+  "state:unavailable": "不可用",
+  "state:raw_bad": "状态异常",
+  "state:disabled": "停用",
+  "state:unknown": "未检测",
+  "state:retryable": "临时失败",
+  "state:quota_error": "额度异常",
+};
+
+function statusFilterCatalog(authFiles = []) {
+  const map = new Map();
+  authFiles.forEach((auth) => {
+    const info = classifyAuthState(auth);
+    const key = statusFilterKey(info);
+    const meta = info.code ? httpStatusMeta(info.code) : null;
+    const label = meta?.short || STATUS_FILTER_LABELS[key] || info.label;
+    const title = meta?.label || label;
+    const note = meta?.note || info.note;
+    const current = map.get(key) || { key, label, title, note, className: info.className, count: 0, priority: info.priority };
+    current.count += 1;
+    current.priority = Math.min(current.priority, info.priority);
+    map.set(key, current);
+  });
+  return [...map.values()]
+    .filter((item) => ["bad", "warn", "unknown"].includes(item.className))
+    .sort((a, b) => a.priority - b.priority || a.label.localeCompare(b.label));
+}
+
+function rerenderAccountFilters() {
+  state.accountPage = 1;
+  state.accountMatrixPage = 1;
+  state.quotaRefreshKey = "";
+  renderStatusCodeFilters();
+  renderAccounts();
+  renderAccountMatrix();
+}
+
+function renderStatusCodeFilters() {
+  if (!els.statusCodeFilters) return;
+  const catalog = statusFilterCatalog(state.snapshot?.authFiles || []);
+  state.statusCodeFilters.forEach((key) => {
+    if (!catalog.some((item) => item.key === key)) state.statusCodeFilters.delete(key);
+  });
+  const total = catalog.reduce((sum, item) => sum + item.count, 0);
+  const activeItems = catalog.filter((item) => state.statusCodeFilters.has(item.key));
+  const triggerLabel = activeItems.length ? `${activeItems.length} \u4e2a\u62a5\u9519` : "\u62a5\u9519\u4fe1\u606f";
+  els.statusCodeFilters.innerHTML = catalog.length
+    ? `<div class="statusFilterShell ${state.statusFilterOpen ? "open" : ""}">
+        <button class="statusFilterTrigger" data-status-trigger type="button"><span>${escapeHtml(triggerLabel)}</span><b>${fmt(total)}</b></button>
+        <div class="statusFilterMenu" role="listbox" aria-label="\u62a5\u9519\u4fe1\u606f\u7b5b\u9009">
+          <button class="statusFilterClear ${state.statusCodeFilters.size ? "" : "active"}" data-status-clear type="button">\u62a5\u9519 <b>${fmt(total)}</b></button>
+          ${catalog.map((item) => `<button class="statusFilterOption ${item.className} ${state.statusCodeFilters.has(item.key) ? "active" : ""}" data-status-filter="${escapeHtml(item.key)}" type="button"><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.note)}</small></span><b>${fmt(item.count)}</b></button>`).join("")}
+        </div>
+      </div>`
+    : `<button class="statusFilterTrigger empty" disabled type="button">\u62a5\u9519\u4fe1\u606f</button>`;
+  els.statusCodeFilters.querySelector("[data-status-trigger]")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    state.statusFilterOpen = !state.statusFilterOpen;
+    renderStatusCodeFilters();
+  });
+  els.statusCodeFilters.querySelector("[data-status-clear]")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    state.statusCodeFilters.clear();
+    rerenderAccountFilters();
+  });
+  els.statusCodeFilters.querySelectorAll("button[data-status-filter]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const key = button.dataset.statusFilter;
+      if (!key) return;
+      if (state.statusCodeFilters.has(key)) state.statusCodeFilters.delete(key);
+      else state.statusCodeFilters.add(key);
+      rerenderAccountFilters();
+    });
+  });
+}
+
 function filteredAuthFiles() {
   const snapshot = state.snapshot;
   if (!snapshot) return [];
@@ -659,14 +895,16 @@ function filteredAuthFiles() {
   const stateFilter = els.stateFilter.value;
   const group = els.groupFilter?.value || "";
   return snapshot.authFiles.filter((auth) => {
+    const info = classifyAuthState(auth);
     if (provider && auth.type !== provider) return false;
     if (group && auth.group !== group) return false;
     if (stateFilter === "enabled" && auth.disabled) return false;
     if (stateFilter === "disabled" && !auth.disabled) return false;
-    if (stateFilter === "unavailable" && !auth.unavailable) return false;
-    if (stateFilter === "problem" && !isProblemAuth(auth)) return false;
+    if (stateFilter === "unavailable" && info.id !== "unavailable") return false;
+    if (stateFilter === "problem" && !info.isProblem) return false;
+    if (state.statusCodeFilters.size && !state.statusCodeFilters.has(statusFilterKey(info))) return false;
     if (!search) return true;
-    return `${auth.name} ${auth.email} ${auth.label} ${auth.type} ${auth.group} ${auth.status} ${auth.statusMessage}`.toLowerCase().includes(search);
+    return `${auth.name} ${auth.email} ${auth.label} ${auth.type} ${auth.group} ${auth.status} ${auth.statusMessage} ${info.label} ${info.note} ${info.code || ""}`.toLowerCase().includes(search);
   }).sort(authSort);
 }
 
@@ -695,29 +933,13 @@ function authSort(a, b) {
 }
 
 function authPrioritySort(a, b) {
-  const priority = (auth) => {
-    const usage = authUsage(auth);
-    if (usage?.quota?.error) {
-      const code = quotaErrorCode(usage.quota);
-      if (code === 401 || code === 402) return 0;
-      if (code === 502) return 1;
-      return 2;
-    }
-    if (isQuotaEmpty(usage)) return 0;
-    const status = authStatusInfo(auth);
-    if (auth.unavailable || status.className === "bad") return 2;
-    if (status.className === "warn") return 3;
-    if (status.className === "neutral") return 4;
-    return 5;
-  };
-  const delta = priority(a) - priority(b);
+  const delta = classifyAuthState(a).priority - classifyAuthState(b).priority;
   if (delta) return delta;
   return String(accountDisplayName(a)).localeCompare(String(accountDisplayName(b)));
 }
 
 function isProblemAuth(auth) {
-  const status = authStatusInfo(auth);
-  return auth.unavailable || status.className === "bad";
+  return classifyAuthState(auth).isProblem;
 }
 
 function currentGroupAuthFiles() {
@@ -732,11 +954,11 @@ function updateBatchDeleteButtons() {
   const filteredCount = filteredAuthFiles().length;
   if (els.deleteProblemButton) {
     els.deleteProblemButton.disabled = problemCount === 0;
-    els.deleteProblemButton.textContent = `批量删除异常 ${problemCount}`;
+    els.deleteProblemButton.textContent = `\u5220\u9664\u5f02\u5e38 ${problemCount}`;
   }
   if (els.deleteGroupButton) {
     els.deleteGroupButton.disabled = groupCount === 0;
-    els.deleteGroupButton.textContent = groupCount ? `删除当前分组 ${groupCount}` : "删除当前分组";
+    els.deleteGroupButton.textContent = groupCount ? `\u5220\u9664\u5206\u7ec4 ${groupCount}` : "\u5220\u9664\u5206\u7ec4";
   }
   if (els.deleteFilteredButton) {
     els.deleteFilteredButton.disabled = filteredCount === 0;
@@ -744,44 +966,114 @@ function updateBatchDeleteButtons() {
   }
 }
 
+function formatQuotaResetAt(resetAt) {
+  if (!resetAt) return null;
+  const date = new Date(resetAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const pad = (value) => String(value).padStart(2, "0");
+  const now = new Date();
+  const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+  const hhmm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return {
+    label: sameDay ? `5h \u91cd\u7f6e ${hhmm}` : `5h \u91cd\u7f6e ${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${hhmm}`,
+    title: date.toLocaleString(),
+  };
+}
+
+function primaryQuotaResetInfo(usage) {
+  const primary = primaryQuotaWindow(usage);
+  return formatQuotaResetAt(primary?.resetAt || primary?.reset_at || primary?.refreshAt || primary?.refresh_at || "");
+}
+
 function quotaMiniMarkup(usage) {
+  const resetInfo = primaryQuotaResetInfo(usage);
+  const resetMarkup = resetInfo ? `<small class="quotaResetAt" title="${escapeHtml(resetInfo.title)}"><span></span>${escapeHtml(resetInfo.label)}</small>` : "";
   if (usage?.quota?.error) {
     const code = quotaErrorCode(usage.quota);
-    const label = code === 401 ? "401 授权失效" : code === 402 ? "402 额度/权限" : code === 502 ? "502 获取失败" : code ? `${code} 检测失败` : "检测失败";
-    return `<div class="quotaMini ${code === 502 ? "warn" : "error"}">${escapeHtml(label)}</div>`;
+    const label = code === 401 ? "401 \u6388\u6743\u5931\u6548" : code === 402 ? "402 \u989d\u5ea6/\u6743\u9650" : code === 502 ? "502 \u83b7\u53d6\u5931\u8d25" : code ? `${code} \u68c0\u6d4b\u5931\u8d25` : "\u68c0\u6d4b\u5931\u8d25";
+    return `<div class="quotaMini ${code === 502 ? "warn" : "error"}"><span class="quotaErrorText">${escapeHtml(label)}</span>${resetMarkup}</div>`;
   }
   const windows = quotaWindows(usage).slice(0, 2);
-  if (!windows.length) return `<div class="quotaMini muted">未返回</div>`;
+  if (!windows.length) return `<div class="quotaMini muted"><span class="quotaErrorText">\u672a\u8fd4\u56de</span></div>`;
   return `<div class="quotaMini">${windows.map((item) => {
     const percent = Math.max(0, Math.min(100, Number(item.percent ?? 0)));
     const empty = percent <= 0;
-    return `<div class="${empty ? "empty" : ""}"><span>${escapeHtml(item.key === "5h" ? "5h" : item.key === "week" ? "7d" : item.label)}</span><b>${empty ? "空" : `${pct(percent)}`}</b><i><em style="width:${Math.max(2, percent)}%"></em></i></div>`;
-  }).join("")}</div>`;
+    return `<div class="${empty ? "empty" : ""}"><span>${escapeHtml(item.key === "5h" ? "5h" : item.key === "week" ? "7d" : item.label)}</span><b>${empty ? "\u7a7a" : `${pct(percent)}`}</b><i><em style="width:${Math.max(2, percent)}%"></em></i></div>`;
+  }).join("")}${resetMarkup ? `<div class="quotaResetRow">${resetMarkup}</div>` : ""}</div>`;
 }
-
 function accountStatusCell(auth, usage, score) {
-  const status = authStatusInfo(auth);
-  if (usage?.quota?.error) {
-    const code = quotaErrorCode(usage.quota);
-    if (code === 401) return { label: "401", note: "授权失效", cls: "bad" };
-    if (code === 402) return { label: "402", note: "额度/权限", cls: "bad" };
-    if (code === 502) return { label: "502", note: "获取额度失败，可重试", cls: "warn" };
-    if (code) return { label: String(code), note: "额度检测失败", cls: "bad" };
-    return { label: "异常", note: "额度检测失败", cls: "bad" };
-  }
-  const emptyQuota = quotaWindows(usage).some((item) => Number(item.percent) <= 0);
-  if (emptyQuota) return { label: "额度空", note: "存在 0% 窗口", cls: "bad" };
-  if (auth.disabled) return { label: "停用", note: "不参与调度", cls: "warn" };
-  if (auth.unavailable || status.className === "bad") return { label: status.label || "异常", note: status.message || "需要检查", cls: "bad" };
-  if (score === null) return { label: "未检测", note: "等待刷新", cls: "unknown" };
-  return { label: "正常", note: `健康度 ${score}`, cls: "ok" };
+  const status = classifyAuthState(auth);
+  if (status.className === "ok") return { label: "正常", note: score === null ? status.note : `健康度 ${score}`, cls: "ok" };
+  return { label: status.label, note: status.note, cls: status.className };
 }
 
 function quotaErrorCode(quota) {
   const direct = Number(quota?.statusCode || 0);
   if (direct) return direct;
-  const match = String(quota?.error || "").match(/\b(401|402|429|500|502|503|504)\b/);
+  const match = String(quota?.error || quota?.message || "").match(HTTP_STATUS_CODE_PATTERN);
   return match ? Number(match[1]) : 0;
+}
+
+function quotaResultLabel(item) {
+  const code = Number(item?.statusCode || 0);
+  if (item?.resultClass === "ok") return { label: "正常", className: "ok" };
+  if (item?.resultClass === "empty") return { label: "\u989d\u5ea6\u8017\u5c3d", className: "neutral" };
+  if (item?.resultClass === "retryable") return { label: code ? `${code} 临时失败` : "临时失败", className: "warn" };
+  if (item?.resultClass === "abnormal") return { label: code ? `${code} 异常` : "异常", className: "bad" };
+  return { label: code ? `${code}` : "未知", className: "unknown" };
+}
+
+function snapshotWindowMarkup(item) {
+  const windows = item?.quota?.windows || [];
+  const fallback = [
+    ["5h", "5 小时", item?.primaryPercent],
+    ["week", "周限额", item?.weeklyPercent],
+    ["month", "月限额", item?.monthlyPercent],
+  ].filter((entry) => entry[2] !== null && entry[2] !== undefined);
+  const values = windows.length ? windows.map((window) => [window.key, window.label, window.percent]) : fallback;
+  if (!values.length) return `<div class="snapshotWindows muted">未返回额度窗口</div>`;
+  return `<div class="snapshotWindows">${values.slice(0, 3).map(([key, label, percent]) => {
+    const value = Math.max(0, Math.min(100, Number(percent || 0)));
+    return `<span title="${escapeHtml(key)}"><b>${escapeHtml(label || key)}</b><i>${pct(value)}</i></span>`;
+  }).join("")}</div>`;
+}
+
+async function showQuotaSnapshots(authIndex, authName) {
+  if (!authIndex && authIndex !== 0) return;
+  clearError();
+  els.snapshotDrawer?.classList.remove("hidden");
+  if (els.snapshotTitle) els.snapshotTitle.textContent = accountDisplayName({ name: authName });
+  if (els.snapshotSubtitle) els.snapshotSubtitle.textContent = `auth ${authIndex} · 最近核验快照`;
+  if (els.snapshotHistory) els.snapshotHistory.innerHTML = `<div class="emptyState">读取快照中...</div>`;
+  try {
+    const params = new URLSearchParams({ authIndex: String(authIndex), limit: "30" });
+    const response = await fetch(`/api/quota-snapshots?${params}`);
+    const data = await response.json();
+    if (!response.ok || data.ok === false) throw new Error(data.error || `HTTP ${response.status}`);
+    const snapshots = Array.isArray(data.snapshots) ? data.snapshots : [];
+    if (!snapshots.length) {
+      els.snapshotHistory.innerHTML = `<div class="emptyState">还没有核验快照，先点“查额”或“全量核验”。</div>`;
+      return;
+    }
+    els.snapshotHistory.innerHTML = snapshots.map((item) => {
+      const result = quotaResultLabel(item);
+      const checked = item.checkedAt ? new Date(item.checkedAt).toLocaleString() : "--";
+      return `<article class="snapshotItem ${result.className}">
+        <div class="snapshotItemTop">
+          <div><b>${escapeHtml(checked)}</b><span>${escapeHtml(item.provider || "unknown")} · ${escapeHtml(item.groupName || "未分组")}</span></div>
+          <strong>${escapeHtml(result.label)}</strong>
+        </div>
+        ${snapshotWindowMarkup(item)}
+      </article>`;
+    }).join("");
+  } catch (error) {
+    showError(error.message);
+    if (els.snapshotHistory) els.snapshotHistory.innerHTML = `<div class="emptyState">快照读取失败</div>`;
+  }
+}
+
+function hideQuotaSnapshots() {
+  els.snapshotDrawer?.classList.add("hidden");
 }
 
 function renderAccounts() {
@@ -804,20 +1096,15 @@ function renderAccounts() {
         <div class="accountIdentity"><b>${escapeHtml(accountDisplayName(auth))}</b><span>${escapeHtml(auth.type)} · ${escapeHtml(auth.accountType || "oauth")}${escapeHtml(group)}</span><small>auth ${escapeHtml(authId)}</small></div>
       </div>
       <div class="statusCell"><strong>${escapeHtml(status.label)}</strong><span>${escapeHtml(status.note)}</span></div>
-      <div>${quotaMiniMarkup(usage)}</div>
+      <div class="quotaCell">${quotaMiniMarkup(usage)}</div>
+      <div class="usageSpacer" aria-hidden="true"></div>
       <div class="usageCell"><b>${compact(usage?.tokens || 0)}</b><span>${fmt(requests)} 请求 · ${fmt(failed)} 失败</span><small>${latest ? new Date(latest).toLocaleString() : "暂无使用"}</small></div>
-      <div class="rowActions"><button data-refresh-one="${escapeHtml(auth.name)}" title="只刷新此账号额度" type="button">查额</button><button data-refresh-account="${escapeHtml(auth.name)}" title="只核验此账号状态" type="button">核验</button><button data-toggle-auth="${escapeHtml(auth.name)}" data-disabled="${auth.disabled ? "0" : "1"}" title="${auth.disabled ? "启用此账号" : "停用此账号"}" type="button">${auth.disabled ? "启用" : "停用"}</button><button class="danger" data-delete-auth="${escapeHtml(auth.name)}" title="删除此账号" type="button">删除</button></div>
+      <div class="rowActions"><button class="primaryRowAction" data-refresh-account="${escapeHtml(auth.name)}" title="\u5237\u65b0\u6b64\u8d26\u53f7\u72b6\u6001\u4e0e\u989d\u5ea6" type="button">\u5237\u65b0\u72b6\u6001</button><button data-toggle-auth="${escapeHtml(auth.name)}" data-disabled="${auth.disabled ? "0" : "1"}" title="${auth.disabled ? "\u542f\u7528\u6b64\u8d26\u53f7" : "\u505c\u7528\u6b64\u8d26\u53f7"}" type="button">${auth.disabled ? "\u542f\u7528" : "\u505c\u7528"}</button><button class="danger subtle" data-delete-auth="${escapeHtml(auth.name)}" title="\u5220\u9664\u6b64\u8d26\u53f7" type="button">\u5220\u9664</button></div>
     </article>`;
   }).join("") || `<div class="emptyState">\u6ca1\u6709\u5339\u914d\u7684\u8d26\u53f7</div>`;
   renderPager(els.accountPager, paged.page, paged.totalPages, authFiles.length, (page) => { state.accountPage = page; renderAccounts(); });
   els.accountRows.querySelectorAll("[data-delete-auth]").forEach((button) => button.addEventListener("click", () => deleteAuthFile(button.dataset.deleteAuth)));
   els.accountRows.querySelectorAll("[data-toggle-auth]").forEach((button) => button.addEventListener("click", () => toggleAuthFile(button.dataset.toggleAuth, button.dataset.disabled === "1")));
-  els.accountRows.querySelectorAll("[data-refresh-one]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const auth = (state.snapshot?.authFiles || []).find((item) => item.name === button.dataset.refreshOne);
-      if (auth) refreshCurrentPageQuotas([auth], true);
-    });
-  });
   els.accountRows.querySelectorAll("[data-refresh-account]").forEach((button) => {
     button.addEventListener("click", () => refreshOneAccount(button.dataset.refreshAccount));
   });
@@ -870,9 +1157,10 @@ async function refreshCurrentPageQuotas(items = null, force = true) {
   const key = visible.map((auth) => `${auth.name}:${auth.authIndex}`).join("|");
   if (!visible.length || (!force && key === state.quotaRefreshKey)) return;
   state.quotaRefreshKey = key;
+  startQuotaScan(visible.length, visible.length === 1 ? "\u5355\u8d26\u53f7\u6838\u9a8c" : "\u6838\u9a8c\u672c\u9875");
   if (els.currentPageQuotaButton) {
     els.currentPageQuotaButton.disabled = true;
-      els.currentPageQuotaButton.textContent = "查额中";
+      els.currentPageQuotaButton.textContent = "\u6838\u9a8c\u4e2d";
   }
   try {
     const managementKey = localStorage.getItem("cliproxyapi.managementKey") || "";
@@ -884,13 +1172,15 @@ async function refreshCurrentPageQuotas(items = null, force = true) {
     const data = await response.json();
     if (!response.ok || data.ok === false) throw new Error(data.error || `HTTP ${response.status}`);
     applyQuotaResults(data.quotas || {});
+    updateQuotaScan(quotaScanSummary(data.quotas || {}));
     renderAfterQuotaUpdate();
   } catch (error) {
     showError(error.message);
   } finally {
+    finishQuotaScan();
     if (els.currentPageQuotaButton) {
       els.currentPageQuotaButton.disabled = false;
-      els.currentPageQuotaButton.textContent = "本页查额";
+      els.currentPageQuotaButton.textContent = "\u6838\u9a8c\u672c\u9875";
     }
   }
 }
@@ -905,6 +1195,7 @@ function renderAfterQuotaUpdate() {
   if (!state.snapshot?.summary) return;
   renderMetrics(state.snapshot.summary);
   renderProviders(state.snapshot.summary);
+  renderStatusCodeFilters();
   renderAccounts();
   renderAccountMatrix();
   renderChannels(state.snapshot.summary);
@@ -919,6 +1210,7 @@ async function refreshAllQuotas() {
   const chunkSize = 3;
   state.quotaRefreshKey = "";
   state.isFullQuotaRefreshing = true;
+  startQuotaScan(accounts.length, "全量核验");
   try {
     for (let start = 0; start < accounts.length; start += chunkSize) {
       const chunk = accounts.slice(start, start + chunkSize);
@@ -934,6 +1226,7 @@ async function refreshAllQuotas() {
       const data = await response.json();
       if (!response.ok || data.ok === false) throw new Error(data.error || `HTTP ${response.status}`);
       applyQuotaResults(data.quotas || {});
+      updateQuotaScan(quotaScanSummary(data.quotas || {}));
       renderAfterQuotaUpdate();
     }
     if (state.view === "accounts") {
@@ -943,6 +1236,7 @@ async function refreshAllQuotas() {
     state.hasFullQuotaScan = true;
   } finally {
     state.isFullQuotaRefreshing = false;
+    finishQuotaScan();
     buttons.forEach((button) => {
       button.disabled = false;
       syncRefreshButtonLabels();
@@ -967,7 +1261,7 @@ async function refreshNamedAuthQuotas(names) {
     const usage = authUsage(auth);
     const code = usage?.quota?.error ? quotaErrorCode(usage.quota) : 0;
     if (code === 502) retry += 1;
-    else if (code || isQuotaEmpty(usage) || auth.unavailable) abnormal += 1;
+    else if (code || auth.unavailable) abnormal += 1;
   }
   state.accountPage = 1;
   renderAccounts();
@@ -1090,6 +1384,35 @@ function sparkBars(providerName) {
   return `<div class="spark">${events.map((event) => `<i class="${event.success ? "ok" : "bad"}"></i>`).join("")}</div>`;
 }
 
+function channelStateInfo(item) {
+  const authCount = Number(item?.authCount || 0);
+  const enabled = Number(item?.enabled || 0);
+  const unavailable = Number(item?.unavailable || 0);
+  const requests = Number(item?.requests || 0);
+  const failed = Number(item?.failed || 0);
+  const availability = authCount ? Math.max(0, Math.round(((enabled - unavailable) / authCount) * 100)) : null;
+  const success = requests ? ((requests - failed) / requests) * 100 : null;
+  const failure = requests ? (failed / requests) * 100 : null;
+  if (!authCount) return { className: "empty", label: "暂无账号", availability, success, failure };
+  if ((availability ?? 0) >= 80 && (success === null || success >= 90)) return { className: "ok", label: "正常", availability, success, failure };
+  if ((availability ?? 0) >= 50 && (success === null || success >= 60)) return { className: "warn", label: "降级", availability, success, failure };
+  return { className: "bad", label: "风险", availability, success, failure };
+}
+
+function openProviderMatrix(provider) {
+  state.selectedProvider = null;
+  state.accountMatrixPage = 1;
+  state.accountPage = 1;
+  state.quotaRefreshKey = "";
+  if (els.providerFilter) els.providerFilter.value = provider || "";
+  setView("accountMatrix");
+  if (state.snapshot) {
+    els.subtitle.innerHTML = `<span>${titles.accountMatrix[1]}</span><small>Provider: ${escapeHtml(provider || "全部")}</small>`;
+    renderAccounts();
+    renderAccountMatrix();
+  }
+}
+
 function renderChannels(summary) {
   const entries = providerEntries(summary);
   const selected = state.selectedProvider;
@@ -1104,14 +1427,13 @@ function renderChannels(summary) {
     return;
   }
   els.channelCards.innerHTML = entries.map(([name, item]) => {
-    const availability = item.authCount ? Math.max(0, Math.round(((item.enabled - item.unavailable) / item.authCount) * 100)) : 0;
-    const stateClass = availability >= 80 ? "ok" : availability >= 50 ? "warn" : "bad";
-    const stateLabel = availability >= 80 ? "\u6b63\u5e38" : availability >= 50 ? "\u964d\u7ea7" : "\u98ce\u9669";
-    const success = item.requests ? ((item.requests - (item.failed || 0)) / item.requests) * 100 : null;
-    const failure = item.requests ? ((item.failed || 0) / item.requests) * 100 : null;
-    return `<button class="channelCard ${stateClass} ${providerClass(name)}" type="button" data-provider="${escapeHtml(name)}"><div class="channelTop"><div class="providerMark">${escapeHtml(name.slice(0, 2).toUpperCase())}</div><div><h3>${escapeHtml(name)}</h3><p>${fmt(item.authCount)} accounts \u00b7 ${fmt(item.requests)} requests</p></div><span class="badge ${stateClass}">${stateLabel}</span></div><div class="channelStats"><div><span>\u53ef\u7528\u7387</span><strong>${availability}%</strong></div><div><span>\u6210\u529f\u7387</span><strong>${pct(success)}</strong></div><div><span>Token</span><strong>${compact(item.tokens)}</strong></div></div><div class="channelRateBars ${item.requests ? "" : "empty"}"><div><span>成功</span><i><em class="okBar" style="width:${success === null ? 0 : Math.max(2, success)}%"></em></i><b>${pct(success)}</b></div><div><span>失败</span><i><em class="badBar" style="width:${failure === null ? 0 : Math.max(2, failure)}%"></em></i><b>${pct(failure)}</b></div></div></button>`;
+    const status = channelStateInfo(item);
+    const availability = status.availability === null ? "--" : `${status.availability}%`;
+    const successWidth = status.success === null ? 0 : Math.max(2, status.success);
+    const failureWidth = status.failure === null ? 0 : Math.max(2, status.failure);
+    return `<button class="channelCard ${status.className} ${providerClass(name)}" type="button" data-provider="${escapeHtml(name)}"><div class="channelTop"><div class="providerMark">${escapeHtml(name.slice(0, 2).toUpperCase())}</div><div><h3>${escapeHtml(name)}</h3><p>${fmt(item.authCount)} accounts \u00b7 ${fmt(item.requests)} requests</p></div><span class="badge ${status.className}">${escapeHtml(status.label)}</span></div><div class="channelStats"><div><span>\u53ef\u7528\u7387</span><strong>${availability}</strong></div><div><span>\u6210\u529f\u7387</span><strong>${pct(status.success)}</strong></div><div><span>Token</span><strong>${compact(item.tokens)}</strong></div></div><div class="channelRateBars ${item.requests ? "" : "empty"}"><div><span>成功</span><i><em class="okBar" style="width:${successWidth}%"></em></i><b>${pct(status.success)}</b></div><div><span>失败</span><i><em class="badBar" style="width:${failureWidth}%"></em></i><b>${pct(status.failure)}</b></div></div></button>`;
   }).join("") || `<div class="emptyState">\u6682\u65e0\u6e20\u9053\u6570\u636e</div>`;
-  [...els.channelCards.querySelectorAll(".channelCard")].forEach((card) => card.addEventListener("click", () => { state.selectedProvider = card.dataset.provider; renderChannels(summary); }));
+  [...els.channelCards.querySelectorAll(".channelCard")].forEach((card) => card.addEventListener("click", () => openProviderMatrix(card.dataset.provider)));
 }
 
 function renderAll(data) {
@@ -1120,6 +1442,7 @@ function renderAll(data) {
   Object.keys(state.quotaByAuthIndex).forEach((authIndex) => {
     if (!validIndexes.has(String(authIndex))) delete state.quotaByAuthIndex[authIndex];
   });
+  applyQuotaResults(data.quotaSnapshots || {});
   const summary = data.summary;
   els.subtitle.innerHTML = `<span>${titles[state.view][1]}</span><small>最后刷新 ${new Date(data.collectedAt).toLocaleString()} · 新采集 ${data.newUsageEvents} 条</small>`;
   renderMetrics(summary);
@@ -1128,6 +1451,7 @@ function renderAll(data) {
   renderModels(summary);
   renderTopAccounts();
   renderRecentMini();
+  renderStatusCodeFilters();
   renderAccounts();
   renderAccountMatrix();
   renderUsageTable(summary);
@@ -1221,26 +1545,18 @@ function deleteFilteredAuthFiles() {
 
 async function uploadJsonFiles() {
   const files = [...(els.uploadJsonInput?.files || [])];
-  const groupName = els.uploadGroupName?.value?.trim() || "";
-  if (!groupName) {
-    showError("请先填写分组名，再上传 JSON。");
-    els.uploadGroupName?.focus();
-    return;
-  }
-  if (!files.length) {
-    els.uploadJsonInput?.click();
-    showError("请先选择要导入的 JSON 文件");
-    return;
-  }
+  if (!files.length) return;
   clearError();
   if (els.uploadJsonButton) {
     els.uploadJsonButton.disabled = true;
-    els.uploadJsonButton.textContent = "上传中";
+    els.uploadJsonButton.textContent = "\u4e0a\u4f20\u4e2d";
   }
   els.uploadFileStatus?.classList.remove("ok", "warn");
+  if (els.uploadFileStatus) els.uploadFileStatus.textContent = files.length === 1 ? files[0].name : `\u5df2\u9009 ${files.length} \u4e2a JSON`;
   try {
     const payloadFiles = await Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() })));
     const managementKey = localStorage.getItem("cliproxyapi.managementKey") || "";
+    const groupName = els.uploadGroupName?.value?.trim() || "";
     const response = await fetch("/api/auth-files/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Dashboard-Management-Key": managementKey },
@@ -1251,19 +1567,19 @@ async function uploadJsonFiles() {
     if (els.uploadJsonInput) els.uploadJsonInput.value = "";
     await loadSnapshot();
     const uploadedNames = Array.isArray(data.files) ? data.files.filter(Boolean) : Array.isArray(data.matched) ? data.matched.map((item) => item.name).filter(Boolean) : [];
-    const fallbackNames = (state.snapshot?.authFiles || []).filter((auth) => auth.group === groupName).map((auth) => auth.name);
-    const result = await refreshNamedAuthQuotas(uploadedNames.length ? uploadedNames : fallbackNames);
+    const result = await refreshNamedAuthQuotas(uploadedNames);
     const uploaded = data.synced || data.uploaded || files.length;
     if (els.uploadFileStatus) {
-      els.uploadFileStatus.textContent = `上传 ${uploaded} 个 · 核验 ${result.checked} 个 · 异常 ${result.abnormal} 个 · 502 ${result.retry} 个`;
+      els.uploadFileStatus.textContent = `\u5df2\u4e0a\u4f20 ${uploaded} \u4e2a \u00b7 \u6838\u9a8c ${result.checked} \u4e2a \u00b7 \u5f02\u5e38 ${result.abnormal} \u4e2a`;
       els.uploadFileStatus.classList.add(result.abnormal || result.retry ? "warn" : "ok");
     }
   } catch (error) {
     showError(error.message);
+    if (els.uploadFileStatus) els.uploadFileStatus.textContent = "\u4e0a\u4f20\u5931\u8d25";
   } finally {
     if (els.uploadJsonButton) {
-      els.uploadJsonButton.textContent = "上传 JSON";
-      updateUploadButtonState();
+      els.uploadJsonButton.disabled = false;
+      els.uploadJsonButton.textContent = "\u4e0a\u4f20 JSON";
     }
   }
 }
@@ -1272,21 +1588,17 @@ function updateUploadFileStatus() {
   const files = [...(els.uploadJsonInput?.files || [])];
   if (!els.uploadFileStatus) return;
   els.uploadFileStatus.classList.remove("ok", "warn");
-  updateUploadButtonState();
   if (!files.length) {
-    els.uploadFileStatus.textContent = "未选择文件";
+    els.uploadFileStatus.textContent = "\u9009\u62e9\u6587\u4ef6\u540e\u81ea\u52a8\u4e0a\u4f20";
     return;
   }
-  clearError();
-  els.uploadFileStatus.textContent = files.length === 1 ? files[0].name : `已选择 ${files.length} 个 JSON 文件`;
+  uploadJsonFiles();
 }
 
 function updateUploadButtonState() {
   if (!els.uploadJsonButton) return;
-  const hasGroup = Boolean(els.uploadGroupName?.value?.trim());
-  const hasFiles = Boolean(els.uploadJsonInput?.files?.length);
-  els.uploadJsonButton.disabled = !hasGroup || !hasFiles;
-  els.uploadJsonButton.title = !hasGroup ? "请先填写分组名" : !hasFiles ? "请先选择 JSON 文件" : "";
+  els.uploadJsonButton.disabled = false;
+  els.uploadJsonButton.title = "\u9009\u62e9 JSON \u540e\u81ea\u52a8\u4e0a\u4f20";
 }
 async function loadSnapshot(options = {}) {
   const scanAll = Boolean(options.scanAll);
@@ -1346,6 +1658,7 @@ els.navItems.forEach((item) => {
   });
 });
 refreshButtons.filter((button) => button.dataset.refresh !== "quota").forEach((button) => button.addEventListener("click", () => {
+  closeAccountMenus();
   loadSnapshot({ scanAll: state.view === "accounts" });
 }));
 els.usageQueryButton?.addEventListener("click", () => {
@@ -1357,6 +1670,33 @@ els.usageQueryButton?.addEventListener("click", () => {
 els.usageStartDate?.addEventListener("change", () => { state.usageStartDate = els.usageStartDate.value || ""; });
 els.usageEndDate?.addEventListener("change", () => { state.usageEndDate = els.usageEndDate.value || ""; });
 els.currentPageQuotaButton?.addEventListener("click", () => refreshCurrentPageQuotas(null, true));
+
+function closeAccountMenus(except = "") {
+  if (except !== "more") {
+    els.moreAccountActionsMenu?.classList.add("hidden");
+    els.moreAccountActionsButton?.setAttribute("aria-expanded", "false");
+  }
+  if (except !== "quota") {
+    els.quotaActionMenu?.classList.add("hidden");
+    els.quotaActionMenuButton?.setAttribute("aria-expanded", "false");
+  }
+}
+
+els.moreAccountActionsButton?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const willOpen = els.moreAccountActionsMenu?.classList.contains("hidden");
+  closeAccountMenus("more");
+  els.moreAccountActionsMenu?.classList.toggle("hidden", !willOpen);
+  els.moreAccountActionsButton?.setAttribute("aria-expanded", willOpen ? "true" : "false");
+});
+
+els.quotaActionMenuButton?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const willOpen = els.quotaActionMenu?.classList.contains("hidden");
+  closeAccountMenus("quota");
+  els.quotaActionMenu?.classList.toggle("hidden", !willOpen);
+  els.quotaActionMenuButton?.setAttribute("aria-expanded", willOpen ? "true" : "false");
+});
 els.trendControls?.querySelectorAll("button[data-range]").forEach((button) => {
   button.addEventListener("click", () => {
     state.trendRange = button.dataset.range;
@@ -1364,12 +1704,21 @@ els.trendControls?.querySelectorAll("button[data-range]").forEach((button) => {
     if (state.snapshot?.summary) renderTrend(state.snapshot.summary);
   });
 });
-els.uploadJsonButton?.addEventListener("click", uploadJsonFiles);
+els.uploadJsonButton?.addEventListener("click", () => els.uploadJsonInput?.click());
 els.uploadJsonInput?.addEventListener("change", updateUploadFileStatus);
 els.uploadGroupName?.addEventListener("input", updateUploadButtonState);
-els.deleteProblemButton?.addEventListener("click", deleteProblemAuthFiles);
-els.deleteGroupButton?.addEventListener("click", deleteCurrentGroupAuthFiles);
-els.deleteFilteredButton?.addEventListener("click", deleteFilteredAuthFiles);
+els.deleteProblemButton?.addEventListener("click", () => { closeAccountMenus(); deleteProblemAuthFiles(); });
+els.deleteGroupButton?.addEventListener("click", () => { closeAccountMenus(); deleteCurrentGroupAuthFiles(); });
+els.deleteFilteredButton?.addEventListener("click", () => { closeAccountMenus(); deleteFilteredAuthFiles(); });
+document.addEventListener("click", (event) => {
+  if (!event.target.closest?.(".moreActionShell, .quotaActionShell")) closeAccountMenus();
+  if (!els.statusCodeFilters?.contains(event.target)) {
+    if (state.statusFilterOpen) {
+      state.statusFilterOpen = false;
+      renderStatusCodeFilters();
+    }
+  }
+});
 els.loginButton.addEventListener("click", saveKeyFromLogin);
 els.loginKeyInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") saveKeyFromLogin();
@@ -1381,6 +1730,10 @@ els.lockButton.addEventListener("click", () => {
 els.channelBackButton.addEventListener("click", () => {
   state.selectedProvider = null;
   renderChannels(state.snapshot.summary);
+});
+els.snapshotCloseButton?.addEventListener("click", hideQuotaSnapshots);
+els.snapshotDrawer?.addEventListener("click", (event) => {
+  if (event.target === els.snapshotDrawer) hideQuotaSnapshots();
 });
 els.searchInput.addEventListener("input", () => {
   state.accountPage = 1;

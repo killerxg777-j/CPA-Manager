@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Synced the latest dashboard UI from the local working copy into the open-source package.
+- Added quota scan progress UI, quota snapshot history, retryable/fatal status classification, and status-code filters.
+- Updated channel cards so providers with no accounts show as empty instead of risky, and provider cards jump to the health matrix filter.
+- Hardened `.gitignore` for open-source publishing by excluding local configs, runtime databases, JSONL usage logs, backups, and token export files.
+- Updated README copy for the current upload and quota workflows.
+
 ## 0.1.0
 
 - Initial CPA Pool Console project packaging.
