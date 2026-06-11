@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
 const dataDir = path.join(__dirname, "data");
 const usageLogPath = path.join(dataDir, "usage-events.jsonl");
-const usageDbPath = path.join(dataDir, "cpa-pool-console.sqlite");
+const usageDbPath = path.join(dataDir, "cpa-manager.sqlite");
 const authGroupsPath = path.join(dataDir, "auth-groups.json");
 let usageDb = null;
 let usageDbReady = false;
@@ -39,7 +39,7 @@ const dashboardPort = Number(process.env.DASHBOARD_PORT || 8787);
 const bindHost = process.env.DASHBOARD_HOST || "127.0.0.1";
 
 function parseScalar(value) {
-  const trimmed = value.trim();
+  const trimmed = value.replace(/\s+#.*$/, "").trim();
   if (trimmed.startsWith('"') && trimmed.endsWith('"')) return trimmed.slice(1, -1);
   if (trimmed.startsWith("'") && trimmed.endsWith("'")) return trimmed.slice(1, -1);
   if (trimmed === "true") return true;
@@ -49,7 +49,8 @@ function parseScalar(value) {
 }
 
 async function readConfig() {
-  let configFound = false;
+  const configText = await fs.readFile(configPath, "utf8");
+  const lines = configText.split(/\r?\n/);
   const config = {
     host: "",
     port: 8317,
@@ -57,39 +58,21 @@ async function readConfig() {
     authDir: "~/.cli-proxy-api",
   };
 
-  try {
-    const configText = await fs.readFile(configPath, "utf8");
-    configFound = true;
-    const lines = configText.split(/\r?\n/);
-    let section = "";
-    for (const line of lines) {
-      if (!line.trim() || line.trimStart().startsWith("#")) continue;
-      const top = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-      if (top) {
-        section = top[1];
-        if (top[1] === "host") config.host = parseScalar(top[2]);
-        if (top[1] === "port") config.port = parseScalar(top[2]);
-        if (top[1] === "auth-dir") config.authDir = parseScalar(top[2]);
-        continue;
-      }
-      const nested = line.match(/^\s{2}([A-Za-z0-9_-]+):\s*(.*)$/);
-      if (nested && section === "remote-management" && nested[1] === "secret-key") {
-        config.managementKey = parseScalar(nested[2]);
-      }
+  let section = "";
+  for (const line of lines) {
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
+    const top = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (top) {
+      section = top[1];
+      if (top[1] === "host") config.host = parseScalar(top[2]);
+      if (top[1] === "port") config.port = parseScalar(top[2]);
+      if (top[1] === "auth-dir") config.authDir = parseScalar(top[2]);
+      continue;
     }
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-
-  if (process.env.CPA_HOST) config.host = process.env.CPA_HOST;
-  if (process.env.CPA_PORT) config.port = Number(process.env.CPA_PORT);
-  if (process.env.CPA_MANAGEMENT_KEY) config.managementKey = process.env.CPA_MANAGEMENT_KEY;
-  if (process.env.CPA_AUTH_DIR) config.authDir = process.env.CPA_AUTH_DIR;
-
-  if (!configFound && !process.env.CPA_HOST && !process.env.CPA_PORT && !process.env.CPA_MANAGEMENT_KEY) {
-    const error = new Error(`找不到 CLIProxyAPI 配置文件：${configPath}`);
-    error.statusCode = 400;
-    throw error;
+    const nested = line.match(/^\s{2}([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (nested && section === "remote-management" && nested[1] === "secret-key") {
+      config.managementKey = parseScalar(nested[2]);
+    }
   }
 
   return config;
@@ -105,7 +88,7 @@ function resolveUserPath(value) {
 
 async function managementFetch(apiPath, managementKeyOverride = "", options = {}) {
   const config = await readConfig();
-  const managementKey = managementKeyOverride || config.managementKey;
+  const managementKey = managementKeyOverride;
   if (!managementKey) {
     const error = new Error("请先输入 CLIProxyAPI 管理密钥");
     error.statusCode = 400;
@@ -438,6 +421,228 @@ function codexQuotaFromWham(payload) {
   } : null;
 }
 
+const antigravityQuotaEndpoints = [
+  "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
+  "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:fetchAvailableModels",
+  "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
+];
+
+const antigravityModelGroups = [
+  { id: "claude-gpt", label: "Claude/GPT", identifiers: ["claude-sonnet-4-6", "claude-opus-4-6-thinking", "gpt-oss-120b-medium"] },
+  { id: "gemini-3-pro", label: "Gemini 3 Pro", identifiers: ["gemini-3-pro-high", "gemini-3-pro-low"] },
+  { id: "gemini-3-1-pro-series", label: "3.1-pro", identifiers: ["gemini-3.1-pro-high", "gemini-3.1-pro-low"] },
+  { id: "gemini-3-5-flash", label: "3.5-flash", identifiers: ["gemini-3.5-flash-low"] },
+  { id: "gemini-2-5-cu", label: "Gemini 2.5 CU", identifiers: ["rev19-uic3-1p"] },
+  { id: "gemini-3-flash", label: "Gemini 3 Flash", identifiers: ["gemini-3-flash"] },
+  { id: "gemini-image", label: "Gemini Image", identifiers: ["gemini-3.1-flash-image"] },
+];
+
+const liveQuotaProviders = new Set(["codex", "antigravity", "claude", "gemini-cli", "kimi", "xai"]);
+const claudeQuotaWindows = [
+  { key: "five_hour", id: "five-hour", label: "5h" },
+  { key: "seven_day", id: "seven-day", label: "7d" },
+  { key: "seven_day_oauth_apps", id: "seven-day-oauth-apps", label: "OAuth 7d" },
+  { key: "seven_day_opus", id: "seven-day-opus", label: "Opus 7d" },
+  { key: "seven_day_sonnet", id: "seven-day-sonnet", label: "Sonnet 7d" },
+  { key: "seven_day_cowork", id: "seven-day-cowork", label: "Cowork 7d" },
+  { key: "iguana_necktie", id: "iguana-necktie", label: "Iguana" },
+];
+const geminiCliQuotaEndpoint = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota";
+const geminiCliSupplementEndpoint = "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist";
+const claudeUsageEndpoint = "https://api.anthropic.com/api/oauth/usage";
+const kimiUsageEndpoint = "https://api.kimi.com/coding/v1/usages";
+const xaiBillingEndpoint = "https://cli-chat-proxy.grok.com/v1/billing";
+
+function numberOrNull(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (trimmed.endsWith("%")) {
+      const percent = Number(trimmed.slice(0, -1));
+      return Number.isFinite(percent) ? percent / 100 : null;
+    }
+    const number = Number(trimmed);
+    return Number.isFinite(number) ? number : null;
+  }
+  return null;
+}
+
+function integerOrNull(value) {
+  const number = numberOrNull(value);
+  return number === null ? null : Math.floor(number);
+}
+
+function readNestedObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
+
+function normalizeQuotaProvider(type) {
+  const value = String(type || "").trim().toLowerCase().replace(/_/g, "-");
+  if (value === "x-ai" || value === "grok") return "xai";
+  return value;
+}
+
+function quotaPercentFromValues(values = {}) {
+  const remainingFraction = numberOrNull(values.remainingFraction ?? values.remaining_fraction ?? values.remaining);
+  if (remainingFraction !== null) return Math.max(0, Math.min(100, remainingFraction * 100));
+  const usedPercent = numberOrNull(values.usedPercent ?? values.used_percent);
+  if (usedPercent !== null) return Math.max(0, Math.min(100, 100 - usedPercent));
+  const limit = numberOrNull(values.limit ?? values.total ?? values.quota ?? values.max);
+  const remaining = numberOrNull(values.remainingAmount ?? values.remaining_amount ?? values.remainingCredits ?? values.remaining_credits);
+  const used = numberOrNull(values.used ?? values.consumed ?? values.current);
+  if (limit !== null && limit > 0 && remaining !== null) return Math.max(0, Math.min(100, (remaining / limit) * 100));
+  if (limit !== null && limit > 0 && used !== null) return Math.max(0, Math.min(100, ((limit - used) / limit) * 100));
+  return null;
+}
+
+function resetAtFromQuota(value) {
+  const resetAt = value?.resetAt ?? value?.reset_at ?? value?.resetTime ?? value?.reset_time;
+  if (typeof resetAt === "string" && resetAt.trim()) return resetAt;
+  const seconds = integerOrNull(value?.resets_after_seconds ?? value?.resetsAfterSeconds ?? value?.reset_after_seconds ?? value?.resetAfterSeconds ?? value?.reset_in ?? value?.resetIn ?? value?.ttl);
+  return seconds && seconds > 0 ? new Date(Date.now() + seconds * 1000).toISOString() : "";
+}
+
+function simpleQuotaWindow(key, label, source, extra = {}) {
+  const percent = quotaPercentFromValues(source);
+  const resetAt = resetAtFromQuota(source);
+  if (percent === null && !resetAt && extra.amount === undefined) return null;
+  return {
+    key,
+    label,
+    percent: percent === null ? null : Math.max(0, Math.min(100, Math.round(percent * 10) / 10)),
+    usedPercent: percent === null ? null : Math.max(0, Math.min(100, Math.round((100 - percent) * 10) / 10)),
+    resetAt,
+    ...extra,
+  };
+}
+
+async function readAuthFileJson(auth) {
+  const config = await readConfig();
+  const authDir = resolveUserPath(config.authDir);
+  if (!authDir) return null;
+  const candidates = [
+    auth.raw?.path,
+    auth.raw?.filePath,
+    auth.raw?.filename,
+    auth.raw?.fileName,
+    auth.id,
+    auth.name,
+    auth.email ? `antigravity-${auth.email}.json` : "",
+    auth.name ? `antigravity-${auth.name}.json` : "",
+    auth.email ? `${auth.email}.json` : "",
+    auth.name ? `${auth.name}.json` : "",
+  ].filter(Boolean);
+  const root = path.resolve(authDir);
+  for (const candidate of candidates) {
+    const target = path.isAbsolute(String(candidate)) ? path.resolve(String(candidate)) : path.resolve(root, String(candidate));
+    if (!target.startsWith(root + path.sep) && target !== root) continue;
+    try {
+      const parsed = JSON.parse(await fs.readFile(target, "utf8"));
+      if (parsed && typeof parsed === "object") return parsed;
+    } catch {
+      // Try the next possible file name.
+    }
+  }
+  return null;
+}
+
+function antigravityProjectIdFromAuth(auth, authJson) {
+  const values = [
+    auth.raw?.project_id,
+    auth.raw?.projectId,
+    auth.raw?.metadata?.project_id,
+    auth.raw?.metadata?.projectId,
+    authJson?.project_id,
+    authJson?.projectId,
+    authJson?.installed?.project_id,
+    authJson?.installed?.projectId,
+    authJson?.web?.project_id,
+    authJson?.web?.projectId,
+  ];
+  for (const value of values) {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text) return text;
+  }
+  return "bamboo-precept-lgxtn";
+}
+
+function projectIdFromAuth(auth, authJson) {
+  const raw = auth.raw || {};
+  const meta = readNestedObject(raw.metadata) || {};
+  const attrs = readNestedObject(raw.attributes) || {};
+  const values = [
+    raw.project_id,
+    raw.projectId,
+    meta.project_id,
+    meta.projectId,
+    attrs.project_id,
+    attrs.projectId,
+    authJson?.project_id,
+    authJson?.projectId,
+    authJson?.installed?.project_id,
+    authJson?.installed?.projectId,
+    authJson?.web?.project_id,
+    authJson?.web?.projectId,
+  ];
+  for (const value of values) {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text) return text;
+  }
+  for (const value of [raw.account, meta.account, attrs.account]) {
+    const match = typeof value === "string" ? value.match(/\(([^()]+)\)\s*$/) : null;
+    if (match?.[1]) return match[1].trim();
+  }
+  return "";
+}
+
+function quotaEntryFromAntigravityModel(entry) {
+  const model = readNestedObject(entry);
+  if (!model) return null;
+  const quotaInfo = readNestedObject(model.quotaInfo) || readNestedObject(model.quota_info) || {};
+  const remainingFraction = numberOrNull(quotaInfo.remainingFraction ?? quotaInfo.remaining_fraction ?? quotaInfo.remaining);
+  const resetTime = quotaInfo.resetTime ?? quotaInfo.reset_time;
+  const displayName = typeof model.displayName === "string" ? model.displayName : "";
+  if (remainingFraction === null && !resetTime) return null;
+  return {
+    remainingFraction: remainingFraction ?? 0,
+    resetAt: typeof resetTime === "string" ? resetTime : "",
+    displayName,
+  };
+}
+
+function antigravityQuotaFromModels(models) {
+  if (!models || typeof models !== "object" || Array.isArray(models)) return null;
+  const windows = [];
+  const findModel = (identifier) => {
+    if (models[identifier]) return { id: identifier, entry: models[identifier] };
+    const found = Object.entries(models).find(([, value]) => {
+      const displayName = typeof value?.displayName === "string" ? value.displayName : "";
+      return displayName.toLowerCase() === identifier.toLowerCase();
+    });
+    return found ? { id: found[0], entry: found[1] } : null;
+  };
+  for (const group of antigravityModelGroups) {
+    const entries = group.identifiers.map(findModel).filter(Boolean).map(({ id, entry }) => {
+      const quota = quotaEntryFromAntigravityModel(entry);
+      return quota ? { id, ...quota } : null;
+    }).filter(Boolean);
+    if (!entries.length) continue;
+    const fraction = Math.min(...entries.map((item) => item.remainingFraction));
+    const resetAt = entries.map((item) => item.resetAt).find(Boolean) || "";
+    const displayName = entries.map((item) => item.displayName).find(Boolean) || "";
+    windows.push({
+      key: group.id,
+      label: group.id === "gemini-image" && displayName ? displayName : group.label,
+      percent: Math.max(0, Math.min(100, Math.round(fraction * 1000) / 10)),
+      usedPercent: Math.max(0, Math.min(100, Math.round((1 - fraction) * 1000) / 10)),
+      resetAt,
+      models: entries.map((item) => item.id),
+    });
+  }
+  return windows.length ? { windows, activeLimit: "antigravity" } : null;
+}
+
 async function fetchCodexQuota(auth, managementKey) {
   if (auth.type !== "codex" || auth.authIndex === null || auth.authIndex === undefined) return null;
   const accountId = authChatgptAccountId(auth);
@@ -472,6 +677,290 @@ async function fetchCodexQuota(auth, managementKey) {
     error: "额度接口未返回 5 小时/周限额数据",
     activeLimit: "wham",
   };
+}
+
+async function fetchAntigravityQuota(auth, managementKey) {
+  if (auth.type !== "antigravity" || auth.authIndex === null || auth.authIndex === undefined) return null;
+  const authJson = await readAuthFileJson(auth);
+  const project = antigravityProjectIdFromAuth(auth, authJson);
+  const header = {
+    Authorization: "Bearer $TOKEN$",
+    "Content-Type": "application/json",
+    "User-Agent": "antigravity/1.11.5 windows/amd64",
+  };
+  let lastError = "";
+  let lastStatusCode = 0;
+  let hadSuccessfulResponse = false;
+  for (const endpoint of antigravityQuotaEndpoints) {
+    try {
+      const payload = await managementFetch("/v0/management/api-call", managementKey, {
+        method: "POST",
+        body: {
+          authIndex: auth.authIndex,
+          method: "POST",
+          url: endpoint,
+          header,
+          data: JSON.stringify({ project }),
+        },
+      });
+      const statusCode = Number(payload?.status_code ?? payload?.statusCode ?? 0);
+      if (statusCode < 200 || statusCode >= 300) {
+        const bodyText = typeof payload.body === "string" ? payload.body : JSON.stringify(payload.body || {});
+        lastError = `${statusCode || "未知状态"} ${bodyText.slice(0, 180)}`;
+        lastStatusCode = statusCode;
+        continue;
+      }
+      hadSuccessfulResponse = true;
+      const body = typeof payload.body === "string" ? parseMaybeJson(payload.body) : payload.body;
+      const models = body?.models || parseMaybeJson(body?.body)?.models;
+      const quota = antigravityQuotaFromModels(models);
+      if (quota) return quota;
+      lastError = "额度接口未返回模型额度数据";
+    } catch (error) {
+      lastError = error.message || "额度获取失败";
+      lastStatusCode = error.statusCode || lastStatusCode;
+    }
+  }
+  return {
+    windows: [],
+    error: hadSuccessfulResponse ? lastError : `Antigravity 额度获取失败：${lastError || "未知错误"}`,
+    statusCode: lastStatusCode,
+    activeLimit: "antigravity",
+  };
+}
+
+async function apiCallQuota(auth, managementKey, request, activeLimit) {
+  const payload = await managementFetch("/v0/management/api-call", managementKey, {
+    method: "POST",
+    body: {
+      authIndex: auth.authIndex,
+      ...request,
+    },
+  });
+  const statusCode = Number(payload?.status_code ?? payload?.statusCode ?? 0);
+  if (statusCode < 200 || statusCode >= 300) {
+    const bodyText = typeof payload.body === "string" ? payload.body : JSON.stringify(payload.body || {});
+    return {
+      windows: [],
+      error: `额度获取失败：${statusCode || "未知状态"} ${bodyText.slice(0, 180)}`,
+      statusCode,
+      activeLimit,
+    };
+  }
+  return typeof payload.body === "string" ? parseMaybeJson(payload.body) : payload.body;
+}
+
+function claudeQuotaFromUsage(payload) {
+  const windows = [];
+  for (const config of claudeQuotaWindows) {
+    const item = payload?.[config.key];
+    const window = simpleQuotaWindow(config.id, config.label, item || {});
+    if (window) windows.push(window);
+  }
+  return windows.length ? { windows, activeLimit: "claude" } : null;
+}
+
+async function fetchClaudeQuota(auth, managementKey) {
+  if (normalizeQuotaProvider(auth.type) !== "claude" || auth.authIndex === null || auth.authIndex === undefined) return null;
+  const body = await apiCallQuota(auth, managementKey, {
+    method: "GET",
+    url: claudeUsageEndpoint,
+    header: {
+      Authorization: "Bearer $TOKEN$",
+      "Content-Type": "application/json",
+      "anthropic-beta": "oauth-2025-04-20",
+    },
+  }, "claude");
+  if (body?.error) return body;
+  return claudeQuotaFromUsage(body) || { windows: [], error: "Claude 额度接口未返回可识别窗口", activeLimit: "claude" };
+}
+
+function durationLabel(value, unit) {
+  const duration = integerOrNull(value);
+  if (!duration || duration <= 0) return "";
+  const normalized = String(unit || "").trim().toUpperCase();
+  if (normalized === "MINUTES") return duration % 60 === 0 ? `${duration / 60}h` : `${duration}m`;
+  if (normalized === "HOURS") return `${duration}h`;
+  if (normalized === "DAYS") return `${duration}d`;
+  return `${duration}s`;
+}
+
+function kimiLimitLabel(limit, detail, index) {
+  for (const key of ["name", "title", "scope"]) {
+    const value = limit?.[key] ?? detail?.[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  const window = readNestedObject(limit?.window) || {};
+  const label = durationLabel(window.duration ?? limit?.duration ?? detail?.duration, window.timeUnit ?? limit?.timeUnit ?? detail?.timeUnit);
+  return label ? `${label} 限额` : `限额 #${index + 1}`;
+}
+
+function kimiWindowFromItem(id, label, item) {
+  const source = readNestedObject(item) || {};
+  const limit = integerOrNull(source.limit);
+  let used = integerOrNull(source.used);
+  const remaining = integerOrNull(source.remaining);
+  if (used === null && remaining !== null && limit !== null) used = limit - remaining;
+  if (used === null && limit === null) return null;
+  return {
+    key: id,
+    label,
+    percent: limit && limit > 0 ? Math.max(0, Math.min(100, Math.round(((limit - (used || 0)) / limit) * 1000) / 10)) : null,
+    usedPercent: limit && limit > 0 ? Math.max(0, Math.min(100, Math.round(((used || 0) / limit) * 1000) / 10)) : null,
+    amount: limit !== null ? `${used || 0}/${limit}` : String(used || 0),
+    resetAt: resetAtFromQuota(source),
+  };
+}
+
+function kimiQuotaFromUsage(payload) {
+  const windows = [];
+  const usage = readNestedObject(payload?.usage);
+  const summary = usage ? kimiWindowFromItem("summary", "周限额", usage) : null;
+  if (summary) windows.push(summary);
+  if (Array.isArray(payload?.limits)) {
+    payload.limits.forEach((limit, index) => {
+      const detail = readNestedObject(limit?.detail) || limit;
+      const window = kimiWindowFromItem(`limit-${index}`, kimiLimitLabel(limit, detail, index), detail);
+      if (window) windows.push(window);
+    });
+  }
+  return windows.length ? { windows, activeLimit: "kimi" } : null;
+}
+
+async function fetchKimiQuota(auth, managementKey) {
+  if (normalizeQuotaProvider(auth.type) !== "kimi" || auth.authIndex === null || auth.authIndex === undefined) return null;
+  const body = await apiCallQuota(auth, managementKey, {
+    method: "GET",
+    url: kimiUsageEndpoint,
+    header: { Authorization: "Bearer $TOKEN$" },
+  }, "kimi");
+  if (body?.error) return body;
+  return kimiQuotaFromUsage(body) || { windows: [], error: "Kimi 额度接口未返回可识别数据", activeLimit: "kimi" };
+}
+
+function xaiQuotaFromBilling(payload) {
+  const candidates = [
+    payload?.monthlyCredits,
+    payload?.monthly_credits,
+    payload?.credits,
+    payload?.credit,
+    payload?.billing,
+    payload?.data,
+    payload,
+  ].filter((item) => item && typeof item === "object");
+  const windows = [];
+  for (const item of candidates) {
+    const window = simpleQuotaWindow("monthly-credits", "月度积分", item, {
+      amount: item.remainingCredits ?? item.remaining_credits ?? item.remaining ?? item.balance ?? item.credits,
+    });
+    if (window) {
+      windows.push(window);
+      break;
+    }
+  }
+  const payAsYouGo = payload?.payAsYouGo ?? payload?.pay_as_you_go ?? payload?.payg;
+  if (payAsYouGo && typeof payAsYouGo === "object") {
+    const cap = payAsYouGo.cap ?? payAsYouGo.limit ?? payAsYouGo.monthlyCap ?? payAsYouGo.monthly_cap;
+    windows.push({
+      key: "pay-as-you-go",
+      label: "按量付费",
+      percent: payAsYouGo.enabled === false ? 0 : 100,
+      usedPercent: payAsYouGo.enabled === false ? 100 : 0,
+      amount: cap !== undefined ? `封顶 ${cap}` : (payAsYouGo.enabled === false ? "未启用" : "已启用"),
+      resetAt: "",
+    });
+  }
+  return windows.length ? { windows, activeLimit: "xai" } : null;
+}
+
+async function fetchXaiQuota(auth, managementKey) {
+  if (normalizeQuotaProvider(auth.type) !== "xai" || auth.authIndex === null || auth.authIndex === undefined) return null;
+  const body = await apiCallQuota(auth, managementKey, {
+    method: "GET",
+    url: xaiBillingEndpoint,
+    header: { Authorization: "Bearer $TOKEN$" },
+  }, "xai");
+  if (body?.error) return body;
+  return xaiQuotaFromBilling(body) || { windows: [], error: "xAI/Grok 额度接口未返回可识别数据", activeLimit: "xai" };
+}
+
+function geminiCliQuotaFromBuckets(payload) {
+  const buckets = Array.isArray(payload?.buckets) ? payload.buckets : [];
+  const windows = [];
+  for (const bucket of buckets) {
+    const modelId = String(bucket.modelId ?? bucket.model_id ?? "").replace(/_vertex$/, "");
+    if (!modelId || modelId === "gemini-2.0-flash" || modelId.startsWith("gemini-2.0-flash-")) continue;
+    const remainingFraction = numberOrNull(bucket.remainingFraction ?? bucket.remaining_fraction);
+    const remainingAmount = numberOrNull(bucket.remainingAmount ?? bucket.remaining_amount);
+    const percent = remainingFraction !== null ? remainingFraction * 100 : (remainingAmount !== null && remainingAmount <= 0 ? 0 : null);
+    windows.push({
+      key: modelId,
+      label: modelId,
+      percent: percent === null ? null : Math.max(0, Math.min(100, Math.round(percent * 10) / 10)),
+      usedPercent: percent === null ? null : Math.max(0, Math.min(100, Math.round((100 - percent) * 10) / 10)),
+      amount: remainingAmount !== null ? String(remainingAmount) : undefined,
+      resetAt: typeof (bucket.resetTime ?? bucket.reset_time) === "string" ? (bucket.resetTime ?? bucket.reset_time) : "",
+    });
+  }
+  return windows.length ? { windows, activeLimit: "gemini-cli" } : null;
+}
+
+function geminiCliTierFromPayload(payload) {
+  const current = payload?.currentTier ?? payload?.current_tier;
+  const paid = payload?.paidTier ?? payload?.paid_tier;
+  const tier = paid || current || {};
+  const tierId = String(tier.id || "").toLowerCase();
+  const credits = Array.isArray(tier.availableCredits ?? tier.available_credits) ? (tier.availableCredits ?? tier.available_credits) : [];
+  const creditBalance = credits
+    .filter((item) => String((item.creditType ?? item.credit_type) || "") === "GOOGLE_ONE_AI")
+    .reduce((sum, item) => sum + (numberOrNull(item.creditAmount ?? item.credit_amount) || 0), 0);
+  return { tierId, creditBalance: credits.length ? creditBalance : null };
+}
+
+async function fetchGeminiCliQuota(auth, managementKey) {
+  if (normalizeQuotaProvider(auth.type) !== "gemini-cli" || auth.authIndex === null || auth.authIndex === undefined) return null;
+  const authJson = await readAuthFileJson(auth);
+  const project = projectIdFromAuth(auth, authJson);
+  if (!project) return { windows: [], error: "Gemini CLI 认证文件缺少 project_id", activeLimit: "gemini-cli" };
+  const quotaBody = await apiCallQuota(auth, managementKey, {
+    method: "POST",
+    url: geminiCliQuotaEndpoint,
+    header: { Authorization: "Bearer $TOKEN$", "Content-Type": "application/json" },
+    data: JSON.stringify({ project }),
+  }, "gemini-cli");
+  if (quotaBody?.error) return quotaBody;
+  const quota = geminiCliQuotaFromBuckets(quotaBody) || { windows: [], activeLimit: "gemini-cli" };
+  try {
+    const tierBody = await apiCallQuota(auth, managementKey, {
+      method: "POST",
+      url: geminiCliSupplementEndpoint,
+      header: { Authorization: "Bearer $TOKEN$", "Content-Type": "application/json" },
+      data: JSON.stringify({
+        cloudaicompanionProject: project,
+        metadata: {
+          ideType: "IDE_UNSPECIFIED",
+          platform: "PLATFORM_UNSPECIFIED",
+          pluginType: "GEMINI",
+          duetProject: project,
+        },
+      }),
+    }, "gemini-cli");
+    if (!tierBody?.error) Object.assign(quota, geminiCliTierFromPayload(tierBody));
+  } catch {
+    // Supplementary tier data is nice to have; bucket quota is the primary signal.
+  }
+  return quota.windows.length ? quota : { windows: [], error: "Gemini CLI 额度接口未返回 buckets", activeLimit: "gemini-cli" };
+}
+
+async function fetchQuotaWithRetry(auth, managementKey) {
+  const type = normalizeQuotaProvider(auth.type);
+  if (type === "codex") return fetchCodexQuotaWithRetry(auth, managementKey);
+  if (type === "antigravity") return fetchAntigravityQuota(auth, managementKey);
+  if (type === "claude") return fetchClaudeQuota(auth, managementKey);
+  if (type === "gemini-cli") return fetchGeminiCliQuota(auth, managementKey);
+  if (type === "kimi") return fetchKimiQuota(auth, managementKey);
+  if (type === "xai") return fetchXaiQuota(auth, managementKey);
+  return null;
 }
 
 function sleep(ms) {
@@ -674,7 +1163,7 @@ function matchUploadedAuth(authFiles, file) {
 
 async function managementUploadAuthFiles(files, managementKeyOverride = "") {
   const config = await readConfig();
-  const managementKey = managementKeyOverride || config.managementKey;
+  const managementKey = managementKeyOverride;
   if (!managementKey) {
     const error = new Error("请先输入 CLIProxyAPI 管理密钥");
     error.statusCode = 400;
@@ -983,7 +1472,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (url.pathname === "/api/quotas/codex" && req.method === "POST") {
+    if ((url.pathname === "/api/quotas" || url.pathname === "/api/quotas/codex") && req.method === "POST") {
       const managementKey = req.headers["x-dashboard-management-key"] || "";
       const body = await readJsonBody(req);
       const requested = Array.isArray(body?.accounts) ? body.accounts : [];
@@ -996,13 +1485,13 @@ const server = http.createServer(async (req, res) => {
       const authPayload = await managementFetch("/v0/management/auth-files", managementKey);
       const groups = await readAuthGroups();
       const authFiles = applyAuthGroups(normalizeAuthFiles(authPayload), groups).filter((auth) => (
-        auth.type === "codex"
+        liveQuotaProviders.has(normalizeQuotaProvider(auth.type))
         && !auth.disabled
         && (indexes.has(String(auth.authIndex)) || names.has(String(auth.name)))
       ));
       const quotas = {};
       for (const auth of authFiles) {
-        const quota = await fetchCodexQuotaWithRetry(auth, managementKey);
+        const quota = await fetchQuotaWithRetry(auth, managementKey);
         quotas[String(auth.authIndex)] = quota;
         await appendQuotaSnapshot(auth, quota);
         await sleep(120);

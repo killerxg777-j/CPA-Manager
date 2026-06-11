@@ -8,7 +8,7 @@
 
 ![CPA Pool Console 展示图](./assets/hero.png)
 
-CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验 Codex 额度、导入账号 JSON、查看使用记录，并批量清理异常账号。
+CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。它用于查看账号健康度、核验多供应商额度、导入账号 JSON、查看使用记录，并批量清理异常账号。
 
 这个项目坚持一个原则：只展示真实数据。账号状态来自 CLIProxyAPI 管理接口，额度来自实时账号核验，面板不会伪造额度、用量或健康值。
 
@@ -21,7 +21,7 @@ CPA Pool Console 是一个面向 CLIProxyAPI 账号池的本地管理面板。�
 ## 功能亮点
 
 - 本地优先的 CLIProxyAPI 账号池控制台
-- Codex 5 小时额度、周额度核验
+- Codex、Antigravity、Claude、Gemini CLI、Kimi、xAI 等供应商额度核验
 - 异常账号识别：额度空、致命额度错误、可重试上游错误、核验失败、账号不可用
 - 当前页查额、全量账号池核验、核验进度和额度快照历史
 - 账号 JSON 上传，可选本地分组映射
@@ -178,7 +178,15 @@ CPA Pool Console 只会把这个密钥保存在当前浏览器的 `localStorage`
 
 ## 额度逻辑
 
-对于 Codex 凭据，CPA Pool Console 会通过 CLIProxyAPI 的 management `api-call` 端点请求：
+CPA Pool Console 通过 CLIProxyAPI 的 management `api-call` 端点执行实时查额，不直接把本地认证文件暴露给前端。
+
+当前内置实时额度适配：
+
+- Codex：显示 5 小时和周额度窗口。
+- Antigravity：读取模型额度，并在账号管理里把 `gemini-3-1-pro-series` 显示为 `3.1-pro`，把 `gemini-3-5-flash` 显示为 `3.5-flash`。
+- Claude、Gemini CLI、Kimi、xAI：按各自上游返回结构解析可用额度或用量窗口。
+
+对于 Codex 凭据，CPA Pool Console 会请求：
 
 ```text
 https://chatgpt.com/backend-api/wham/usage
@@ -193,6 +201,8 @@ https://chatgpt.com/backend-api/wham/usage
 - `剩余 0%` 会被视为额度空的异常状态
 - `400`、`401`、`402`、`403`、`404`、`409`、`422` 会被视为致命异常
 - `408`、`429`、`500`、`501`、`502`、`503`、`504` 会被视为可重试上游错误
+
+如果新增供应商返回标准额度窗口，面板可以直接展示；如果返回结构或模型命名不同，需要在 `server.js` 中补充一个供应商适配器。
 
 更多额度和健康度规则见 [docs/QUOTA.md](docs/QUOTA.md)。
 

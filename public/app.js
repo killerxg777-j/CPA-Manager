@@ -23,7 +23,7 @@ const state = {
   quotaScan: null,
 };
 
-const knownProviders = ["codex", "claude", "gemini", "openai", "kimi", "xai", "antigravity"];
+const knownProviders = ["codex", "claude", "gemini-cli", "gemini", "openai", "kimi", "xai", "antigravity"];
 
 const els = {
   pageTitle: document.querySelector("#pageTitle"),
@@ -993,9 +993,10 @@ function quotaMiniMarkup(usage) {
     const label = code === 401 ? "401 \u6388\u6743\u5931\u6548" : code === 402 ? "402 \u989d\u5ea6/\u6743\u9650" : code === 502 ? "502 \u83b7\u53d6\u5931\u8d25" : code ? `${code} \u68c0\u6d4b\u5931\u8d25` : "\u68c0\u6d4b\u5931\u8d25";
     return `<div class="quotaMini ${code === 502 ? "warn" : "error"}"><span class="quotaErrorText">${escapeHtml(label)}</span>${resetMarkup}</div>`;
   }
-  const windows = quotaWindows(usage).slice(0, 2);
+  const windows = displayQuotaWindows(usage, 2);
   if (!windows.length) return `<div class="quotaMini muted"><span class="quotaErrorText">\u672a\u8fd4\u56de</span></div>`;
-  return `<div class="quotaMini">${windows.map((item) => {
+  const miniClass = usage?.quota?.activeLimit === "antigravity" ? "quotaMini antigravityMini" : "quotaMini";
+  return `<div class="${miniClass}">${windows.map((item) => {
     const percent = Math.max(0, Math.min(100, Number(item.percent ?? 0)));
     const empty = percent <= 0;
     return `<div class="${empty ? "empty" : ""}"><span>${escapeHtml(item.key === "5h" ? "5h" : item.key === "week" ? "7d" : item.label)}</span><b>${empty ? "\u7a7a" : `${pct(percent)}`}</b><i><em style="width:${Math.max(2, percent)}%"></em></i></div>`;
@@ -1151,10 +1152,17 @@ function currentQuotaPageItems() {
   return paginate(filteredAuthFiles(), page, pageSize).items;
 }
 
+function supportsLiveQuota(auth) {
+  return ["codex", "antigravity", "claude", "gemini-cli", "kimi", "xai", "grok", "x-ai"].includes(String(auth.type || "").toLowerCase())
+    && !auth.disabled
+    && auth.authIndex !== null
+    && auth.authIndex !== undefined;
+}
+
 async function refreshCurrentPageQuotas(items = null, force = true) {
   const visible = (items || currentQuotaPageItems())
-    .filter((auth) => auth.type === "codex" && !auth.disabled && auth.authIndex !== null && auth.authIndex !== undefined);
-  const key = visible.map((auth) => `${auth.name}:${auth.authIndex}`).join("|");
+    .filter(supportsLiveQuota);
+  const key = visible.map((auth) => `${auth.type}:${auth.name}:${auth.authIndex}`).join("|");
   if (!visible.length || (!force && key === state.quotaRefreshKey)) return;
   state.quotaRefreshKey = key;
   startQuotaScan(visible.length, visible.length === 1 ? "\u5355\u8d26\u53f7\u6838\u9a8c" : "\u6838\u9a8c\u672c\u9875");
@@ -1330,11 +1338,31 @@ function quotaWindows(source) {
   return source?.quota?.windows || [];
 }
 
+function displayQuotaWindows(source, limit = 3) {
+  const windows = quotaWindows(source);
+  if (source?.quota?.activeLimit !== "antigravity") return windows.slice(0, limit);
+  const preferred = windows
+    .filter((item) => ["gemini-3-1-pro-series", "gemini-3-5-flash"].includes(item.key))
+    .map((item) => ({
+      ...item,
+      label: item.key === "gemini-3-1-pro-series" ? "3.1-pro" : item.key === "gemini-3-5-flash" ? "3.5-flash" : item.label,
+    }));
+  return (preferred.length ? preferred : windows).slice(0, limit);
+}
+
 function quotaMarkup(source) {
   if (source?.quota?.error) return `<div class="quotaEmpty quotaError">${escapeHtml(source.quota.error)}</div>`;
-  const windows = quotaWindows(source);
-  if (!windows.length) return `<div class="quotaGrid"><div class="quotaItem missingQuota"><span>5 小时额度</span><b>未返回</b><i><em style="width:2%"></em></i></div></div>`;
-  return `<div class="quotaGrid">${windows.slice(0, 3).map((item) => { const rawPercent = Number(item.percent); const percent = Math.max(0, Math.min(100, Number.isFinite(rawPercent) ? rawPercent : 0)); const empty = percent <= 0; const title = item.usedPercent !== null && item.usedPercent !== undefined ? `已用 ${pct(Number(item.usedPercent))}` : ""; return `<div class="quotaItem ${empty ? "emptyQuota" : ""}" title="${escapeHtml(title)}"><span>${escapeHtml(item.label)}</span><b>${empty ? "剩余 0%" : `剩余 ${pct(percent)}`}</b><i><em style="width:${Math.max(2, percent)}%"></em></i></div>`; }).join("")}</div>`;
+  const windows = displayQuotaWindows(source, 3);
+  if (!windows.length) return `<div class="quotaGrid"><div class="quotaItem missingQuota"><span>额度</span><b>未返回</b><i><em style="width:2%"></em></i></div></div>`;
+  return `<div class="quotaGrid">${windows.map((item) => {
+    const rawPercent = Number(item.percent);
+    const hasPercent = Number.isFinite(rawPercent);
+    const percent = Math.max(0, Math.min(100, hasPercent ? rawPercent : 0));
+    const empty = hasPercent && percent <= 0;
+    const title = item.usedPercent !== null && item.usedPercent !== undefined ? `已用 ${pct(Number(item.usedPercent))}` : "";
+    const value = hasPercent ? (empty ? "剩余 0%" : `剩余 ${pct(percent)}`) : escapeHtml(item.amount ?? "--");
+    return `<div class="quotaItem ${empty ? "emptyQuota" : ""}" title="${escapeHtml(title)}"><span>${escapeHtml(item.label)}</span><b>${value}</b><i><em style="width:${Math.max(2, percent)}%"></em></i></div>`;
+  }).join("")}</div>`;
 }
 
 function renderUsageTable(summary) {
@@ -1384,35 +1412,6 @@ function sparkBars(providerName) {
   return `<div class="spark">${events.map((event) => `<i class="${event.success ? "ok" : "bad"}"></i>`).join("")}</div>`;
 }
 
-function channelStateInfo(item) {
-  const authCount = Number(item?.authCount || 0);
-  const enabled = Number(item?.enabled || 0);
-  const unavailable = Number(item?.unavailable || 0);
-  const requests = Number(item?.requests || 0);
-  const failed = Number(item?.failed || 0);
-  const availability = authCount ? Math.max(0, Math.round(((enabled - unavailable) / authCount) * 100)) : null;
-  const success = requests ? ((requests - failed) / requests) * 100 : null;
-  const failure = requests ? (failed / requests) * 100 : null;
-  if (!authCount) return { className: "empty", label: "暂无账号", availability, success, failure };
-  if ((availability ?? 0) >= 80 && (success === null || success >= 90)) return { className: "ok", label: "正常", availability, success, failure };
-  if ((availability ?? 0) >= 50 && (success === null || success >= 60)) return { className: "warn", label: "降级", availability, success, failure };
-  return { className: "bad", label: "风险", availability, success, failure };
-}
-
-function openProviderMatrix(provider) {
-  state.selectedProvider = null;
-  state.accountMatrixPage = 1;
-  state.accountPage = 1;
-  state.quotaRefreshKey = "";
-  if (els.providerFilter) els.providerFilter.value = provider || "";
-  setView("accountMatrix");
-  if (state.snapshot) {
-    els.subtitle.innerHTML = `<span>${titles.accountMatrix[1]}</span><small>Provider: ${escapeHtml(provider || "全部")}</small>`;
-    renderAccounts();
-    renderAccountMatrix();
-  }
-}
-
 function renderChannels(summary) {
   const entries = providerEntries(summary);
   const selected = state.selectedProvider;
@@ -1427,13 +1426,14 @@ function renderChannels(summary) {
     return;
   }
   els.channelCards.innerHTML = entries.map(([name, item]) => {
-    const status = channelStateInfo(item);
-    const availability = status.availability === null ? "--" : `${status.availability}%`;
-    const successWidth = status.success === null ? 0 : Math.max(2, status.success);
-    const failureWidth = status.failure === null ? 0 : Math.max(2, status.failure);
-    return `<button class="channelCard ${status.className} ${providerClass(name)}" type="button" data-provider="${escapeHtml(name)}"><div class="channelTop"><div class="providerMark">${escapeHtml(name.slice(0, 2).toUpperCase())}</div><div><h3>${escapeHtml(name)}</h3><p>${fmt(item.authCount)} accounts \u00b7 ${fmt(item.requests)} requests</p></div><span class="badge ${status.className}">${escapeHtml(status.label)}</span></div><div class="channelStats"><div><span>\u53ef\u7528\u7387</span><strong>${availability}</strong></div><div><span>\u6210\u529f\u7387</span><strong>${pct(status.success)}</strong></div><div><span>Token</span><strong>${compact(item.tokens)}</strong></div></div><div class="channelRateBars ${item.requests ? "" : "empty"}"><div><span>成功</span><i><em class="okBar" style="width:${successWidth}%"></em></i><b>${pct(status.success)}</b></div><div><span>失败</span><i><em class="badBar" style="width:${failureWidth}%"></em></i><b>${pct(status.failure)}</b></div></div></button>`;
+    const availability = item.authCount ? Math.max(0, Math.round(((item.enabled - item.unavailable) / item.authCount) * 100)) : 0;
+    const stateClass = availability >= 80 ? "ok" : availability >= 50 ? "warn" : "bad";
+    const stateLabel = availability >= 80 ? "\u6b63\u5e38" : availability >= 50 ? "\u964d\u7ea7" : "\u98ce\u9669";
+    const success = item.requests ? ((item.requests - (item.failed || 0)) / item.requests) * 100 : null;
+    const failure = item.requests ? ((item.failed || 0) / item.requests) * 100 : null;
+    return `<button class="channelCard ${stateClass} ${providerClass(name)}" type="button" data-provider="${escapeHtml(name)}"><div class="channelTop"><div class="providerMark">${escapeHtml(name.slice(0, 2).toUpperCase())}</div><div><h3>${escapeHtml(name)}</h3><p>${fmt(item.authCount)} accounts \u00b7 ${fmt(item.requests)} requests</p></div><span class="badge ${stateClass}">${stateLabel}</span></div><div class="channelStats"><div><span>\u53ef\u7528\u7387</span><strong>${availability}%</strong></div><div><span>\u6210\u529f\u7387</span><strong>${pct(success)}</strong></div><div><span>Token</span><strong>${compact(item.tokens)}</strong></div></div><div class="channelRateBars ${item.requests ? "" : "empty"}"><div><span>成功</span><i><em class="okBar" style="width:${success === null ? 0 : Math.max(2, success)}%"></em></i><b>${pct(success)}</b></div><div><span>失败</span><i><em class="badBar" style="width:${failure === null ? 0 : Math.max(2, failure)}%"></em></i><b>${pct(failure)}</b></div></div></button>`;
   }).join("") || `<div class="emptyState">\u6682\u65e0\u6e20\u9053\u6570\u636e</div>`;
-  [...els.channelCards.querySelectorAll(".channelCard")].forEach((card) => card.addEventListener("click", () => openProviderMatrix(card.dataset.provider)));
+  [...els.channelCards.querySelectorAll(".channelCard")].forEach((card) => card.addEventListener("click", () => { state.selectedProvider = card.dataset.provider; renderChannels(summary); }));
 }
 
 function renderAll(data) {

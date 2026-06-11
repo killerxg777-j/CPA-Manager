@@ -4641,6 +4641,30 @@ body::after {
   height: 7px;
 }
 
+#accountsView .quotaMini.antigravityMini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 8px 12px;
+  align-items: center;
+}
+
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) {
+  display: grid;
+  grid-template-columns: auto auto minmax(72px, 1fr) !important;
+  gap: 8px !important;
+  align-items: center;
+  min-width: 0;
+}
+
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) span,
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) b {
+  white-space: nowrap;
+}
+
+#accountsView .quotaMini.antigravityMini .quotaResetRow {
+  grid-column: 1 / -1;
+}
+
 #accountsView .quotaMini small.quotaResetAt {
   margin-top: 7px;
   width: fit-content;
@@ -6618,4 +6642,34 @@ body::after {
     max-width: none;
     grid-template-columns: 1fr !important;
   }
+}
+
+/* === Antigravity Model Labels v24 === */
+#accountsView .quotaMini.antigravityMini {
+  display: grid !important;
+  grid-template-columns: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  gap: 6px !important;
+}
+
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) {
+  display: grid !important;
+  grid-template-columns: 70px 48px minmax(72px, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) span,
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) b {
+  white-space: nowrap !important;
+}
+
+#accountsView .quotaMini.antigravityMini > div:not(.quotaResetRow) i {
+  height: 7px !important;
+}
+
+#accountsView .quotaMini.antigravityMini .quotaResetRow {
+  grid-column: auto !important;
 }

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Synced the latest dashboard UI from the local working copy into the open-source package.
+- Added live quota adapters for Antigravity, Claude, Gemini CLI, Kimi, and xAI alongside Codex.
+- Updated Antigravity account quota labels to show `3.1-pro` and `3.5-flash` in the original two-row quota-bar layout.
 - Added quota scan progress UI, quota snapshot history, retryable/fatal status classification, and status-code filters.
 - Updated channel cards so providers with no accounts show as empty instead of risky, and provider cards jump to the health matrix filter.
 - Hardened `.gitignore` for open-source publishing by excluding local configs, runtime databases, JSONL usage logs, backups, and token export files.

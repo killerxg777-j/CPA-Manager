@@ -8,7 +8,7 @@
 
 ![CPA Pool Console hero](./assets/hero.png)
 
-CPA Pool Console is a local control center for CLIProxyAPI account pools. It gives CPA operators a clean way to watch account health, refresh Codex quota, import credential JSON files by group, inspect usage, and clean up abnormal accounts.
+CPA Pool Console is a local control center for CLIProxyAPI account pools. It gives CPA operators a clean way to watch account health, refresh multi-provider quota, import credential JSON files by group, inspect usage, and clean up abnormal accounts.
 
 It is built around one rule: show real data only. Quota status comes from CPA management APIs and live per-account checks. The dashboard does not invent account quota, usage, or health values.
 
@@ -21,7 +21,7 @@ QQ group: **753488355**
 ## Highlights
 
 - Local-first CPA account pool dashboard
-- Codex 5-hour and weekly quota checks
+- Live quota checks for Codex, Antigravity, Claude, Gemini CLI, Kimi, xAI, and compatible providers
 - Abnormal account detection for empty quota, fatal quota errors, retryable upstream errors, failed checks, and unavailable accounts
 - Current-page quota refresh, full-pool quota refresh, scan progress, and quota snapshot history
 - JSON credential upload with optional local group mapping
@@ -175,6 +175,14 @@ If you see `找不到 CLIProxyAPI 配置文件` / `Cannot find CLIProxyAPI confi
 
 ## Quota Logic
 
+CPA Pool Console performs live quota checks through CLIProxyAPI's management `api-call` endpoint, so local credential files are not exposed to the browser.
+
+Built-in live quota adapters:
+
+- Codex: displays 5-hour and weekly quota windows.
+- Antigravity: reads model quota and displays `gemini-3-1-pro-series` as `3.1-pro`, and `gemini-3-5-flash` as `3.5-flash` in account management.
+- Claude, Gemini CLI, Kimi, and xAI: parse quota or usage windows from each provider's upstream response.
+
 For Codex credentials, CPA Pool Console asks CPA to call:
 
 ```text
@@ -190,6 +198,8 @@ Important interpretation:
 - `remaining 0%` is treated as abnormal empty quota
 - `400`, `401`, `402`, `403`, `404`, `409`, and `422` responses are treated as fatal abnormal states
 - `408`, `429`, `500`, `501`, `502`, `503`, and `504` responses are treated as retryable upstream errors
+
+New providers can be displayed automatically when they return standard quota windows. Providers with different response shapes or model names need a small adapter in `server.js`.
 
 More details: [docs/QUOTA.md](docs/QUOTA.md)
 
